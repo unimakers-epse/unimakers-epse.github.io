@@ -1,6 +1,11 @@
 /* English names for the parts of the 3D models (js/modelos.js). Only loaded on the English pages.
    The models keep their Spanish names internally; they are translated when the label is shown. */
 const UM3D_EN = {
+  "Tubo acoplador de fibra de vidrio": "Fibreglass coupler tube",
+  "Mamparos con cáncamo": "Bulkheads with eyebolts",
+  "Varillas roscadas": "Threaded rods",
+  "Trípode": "Tripod",
+  "Sensores de línea QRE1113": "QRE1113 line sensors",
   "3 sensores de distancia VL53L0X": "3 VL53L0X distance sensors",
   "8 sensores infrarrojos": "8 infrared sensors",
   "Acelerómetro y giroscopio MPU-6050": "MPU-6050 accelerometer and gyroscope",

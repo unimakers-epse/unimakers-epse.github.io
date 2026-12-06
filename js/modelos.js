@@ -997,28 +997,121 @@
     return m;
   };
 
+  /* ---- Piezas pequeñas comunes de los kits ---- */
+  const mats = () => ({
+    negro: new T.MeshStandardMaterial({ color: C(0x141518), roughness: .45, metalness: .1 }),
+    acero: new T.MeshStandardMaterial({ color: C(0xc5cad2), metalness: 1, roughness: .26 }),
+    aceroOsc: new T.MeshStandardMaterial({ color: C(0x5d636d), metalness: 1, roughness: .34 }),
+    alu: new T.MeshStandardMaterial({ color: C(0xd3d7dd), metalness: 1, roughness: .3 }),
+    laton: new T.MeshStandardMaterial({ color: C(0xc9a24e), metalness: 1, roughness: .3 }),
+    cobre: new T.MeshStandardMaterial({ color: C(0xb87333), metalness: 1, roughness: .32 }),
+    blanco: new T.MeshStandardMaterial({ color: C(0xf1eee6), roughness: .5 }),
+    rojo: new T.MeshStandardMaterial({ color: C(0xd62f2f), roughness: .4 }),
+    led: new T.MeshStandardMaterial({ color: C(0x5cff7a), emissive: C(0x22ff55), emissiveIntensity: 3, roughness: .3 }),
+    ledR: new T.MeshStandardMaterial({ color: C(0xff3b2a), emissive: C(0xff2a1a), emissiveIntensity: 3, roughness: .3 }),
+    lente: new T.MeshStandardMaterial({ color: C(0x1d2f7a), roughness: .08, metalness: .4 }),
+    pc: new T.MeshPhysicalMaterial({ color: C(0xdfe9f2), roughness: .08, metalness: 0, transparent: true, opacity: .22, depthWrite: false, clearcoat: 1, side: T.DoubleSide }),
+  });
+  // Tornillo Allen visto desde arriba (cabeza con hexágono oscuro)
+  const tornillo = (r, mt) => { const t = new T.Group(); t.add(malla(cilGeo(r, r, r * .55, 20), mt.acero)); const hx = malla(new T.CylinderGeometry(r * .45, r * .45, r * .2, 6), mt.negro); hx.position.y = r * .2; t.add(hx); return t; };
+  // Circuito integrado con patas a los lados
+  const chipIC = (w, d, mt, patas = 4) => {
+    const c = new T.Group(); c.add(malla(cajaGeo(w, w * .18, d), mt.negro));
+    for (const s of [-1, 1]) for (let i = 0; i < patas; i++) { const p = malla(new T.BoxGeometry(w * .12, w * .05, d / (patas * 2.2)), mt.acero); p.position.set(s * w * .55, -w * .05, -d / 2 + d / patas * (i + .5)); c.add(p); }
+    return c;
+  };
+  // Conector JST blanco
+  const jst = (n, mt) => { const c = malla(cajaGeo(.025 * n + .02, .045, .05), mt.blanco); return c; };
+  // Placa con componentes: PCB texturizada, un chip y unos pasivos
+  const placaComp = (w, d, semilla, fondo, pista, mt, chipW = 0) => {
+    const g = new T.Group(); g.add(placa(w, d, matPlaca(semilla, fondo, pista)));
+    if (chipW) { const ch = chipIC(chipW, chipW, mt, 4); ch.position.y = .02; g.add(ch); }
+    return g;
+  };
+  // Servo MG996R: cuerpo, orejas de fijación, etiqueta y bocina en cruz
+  const servoMG = (mt) => {
+    const s = new T.Group();
+    const cuerpo = malla(cajaGeo(.4, .37, .2), mt.negro); s.add(cuerpo);
+    const orejas = malla(cajaGeo(.55, .025, .2), mt.negro); orejas.position.y = .09; s.add(orejas);
+    [-.245, .245].forEach((x) => [-.05, .05].forEach((z) => { const a = malla(new T.CylinderGeometry(.016, .016, .03, 12), new T.MeshStandardMaterial({ color: 0x000000 })); a.position.set(x, .09, z); s.add(a); }));
+    const et = malla(new T.BoxGeometry(.3, .16, .003), new T.MeshStandardMaterial({ color: C(0x2b3a8c), roughness: .5 })); et.position.set(0, -.04, .101); s.add(et);
+    const tapa = malla(cilGeo(.075, .075, .05, 28), mt.negro); tapa.position.set(.1, .21, 0); s.add(tapa);
+    const eje = malla(cilGeo(.03, .03, .04, 16), mt.laton); eje.position.set(.1, .25, 0); s.add(eje);
+    const bocina = new T.Group(); [0, Math.PI / 2].forEach((a) => { const b = malla(cajaGeo(.32, .018, .045), mt.blanco); b.rotation.y = a; bocina.add(b); });
+    bocina.position.set(.1, .27, 0); s.add(bocina);
+    return s;
+  };
+
+  /* ================= KIT AVIÓNICA =================
+     La bahía de aviónica de un cohete: tubo acoplador de fibra de vidrio (translúcido para ver
+     dentro), anillo exterior, dos mamparos de contrachapado con cáncamos, varillas roscadas y el
+     trineo con la electrónica. */
   function avionica() {
-    const g = new T.Group(); g.partes = [];
-    const trineo = caja(.42, .03, 1.3, 0xc49a6c, { roughness: .8 }); parte(g, trineo, "Trineo de contrachapado", new T.Vector3(0, -.4, 0));
-    const nano = new T.Group(); const pn = placa(.18, .44, matPlaca(11)); nano.add(pn);
-    const chip = caja(.07, .012, .07, 0x111111); chip.position.y = .014; nano.add(chip);
-    const usb = caja(.08, .04, .06, 0xc5cad2, { metalness: 1, roughness: .3 }); usb.position.set(0, .028, -.2); nano.add(usb);
+    const g = new T.Group(); g.partes = []; const mt = mats();
+    const R = .3, L = 1.5, cy = .32;
+    // tubo acoplador (translúcido) y anillo exterior: no tapan el ratón a las piezas de dentro
+    const tubo = new T.Group();
+    const vidrio = new T.MeshPhysicalMaterial({ color: C(0xe8efe9), roughness: .25, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide, clearcoat: .6 });
+    const t1 = malla(new T.CylinderGeometry(R, R, L, 64, 1, true), vidrio); t1.rotation.x = Math.PI / 2; t1.castShadow = false; tubo.add(t1);
+    const anillo = malla(new T.CylinderGeometry(R + .025, R + .025, .3, 64, 1, true), new T.MeshPhysicalMaterial({ color: C(0x1b1d22), roughness: .35, clearcoat: .7, side: T.DoubleSide })); anillo.rotation.x = Math.PI / 2; tubo.add(anillo);
+    // agujero del interruptor de llave en el anillo
+    const llave = malla(cilGeo(.03, .03, .03, 16), mt.acero); llave.position.set(0, R + .03, 0); tubo.add(llave);
+    tubo.position.y = cy; tubo.traverse((o) => { o.raycast = () => {}; });
+    parte(g, tubo, "Tubo acoplador de fibra de vidrio", new T.Vector3(0, 1.1, 0));
+    // mamparos con cáncamo
+    const ply = new T.MeshStandardMaterial({ color: C(0xc49a6c), roughness: .8 });
+    [-1, 1].forEach((s) => {
+      const m = new T.Group();
+      const disco = malla(cilGeo(R - .005, R - .005, .05, 48), ply); disco.rotation.x = Math.PI / 2; m.add(disco);
+      const tope = malla(cilGeo(R + .025, R + .025, .03, 48), ply); tope.rotation.x = Math.PI / 2; tope.position.z = s * .035; m.add(tope);
+      const ojo = malla(new T.TorusGeometry(.06, .014, 12, 32), mt.acero); ojo.position.z = s * .12; m.add(ojo);
+      const vast = malla(cilGeo(.014, .014, .07, 12), mt.acero); vast.rotation.x = Math.PI / 2; vast.position.z = s * .07; m.add(vast);
+      [-.14, .14].forEach((x) => { const tu = malla(new T.CylinderGeometry(.03, .03, .025, 6), mt.acero); tu.rotation.x = Math.PI / 2; tu.position.set(x, 0, s * .06); m.add(tu); });
+      m.position.set(0, cy, s * (L / 2 - .02));
+      parte(g, m, "Mamparos con cáncamo", new T.Vector3(0, 0, s * .9));
+    });
+    // varillas roscadas
+    const varillas = new T.Group();
+    [-.14, .14].forEach((x) => { const v = malla(cilGeo(.012, .012, L + .1, 10), mt.acero); v.rotation.x = Math.PI / 2; v.position.set(x, cy, 0); varillas.add(v); });
+    parte(g, varillas, "Varillas roscadas", new T.Vector3(0, -.5, 0));
+    // trineo con la electrónica
+    const e = new T.Group(); e.position.y = cy;
+    const sub = (obj, nombre, dir) => { e.add(obj); obj.userData = { nombre, dir, base: obj.position.clone() }; g.partes.push(obj); };
+    g.add(e);
+    const tri = new T.Group(); const trineo = malla(cajaGeo(.4, .03, 1.24), ply); trineo.position.y = -.03; tri.add(trineo);
+    [-.14, .14].forEach((x) => [-.5, 0, .5].forEach((z) => { const gu = malla(cilGeo(.03, .03, .05, 16), mt.blanco); gu.rotation.x = Math.PI / 2; gu.position.set(x, -.03, z); tri.add(gu); }));
+    sub(tri, "Trineo de contrachapado", new T.Vector3(0, -.55, 0));
+    // Arduino Nano
+    const nano = new T.Group(); nano.add(placa(.18, .44, matPlaca(11)));
+    const mcu = chipIC(.08, .08, mt, 8); mcu.rotation.y = Math.PI / 4; mcu.position.y = .02; nano.add(mcu);
+    const usb = malla(cajaGeo(.08, .04, .06), mt.acero); usb.position.set(0, .028, -.2); nano.add(usb);
+    const ledN = malla(cajaGeo(.02, .01, .015), mt.led); ledN.position.set(.05, .014, .1); nano.add(ledN);
     [-.08, .08].forEach((x) => { const p = pines(15, .028); p.rotation.y = Math.PI / 2; p.position.set(x, -.03, 0); p.rotation.z = Math.PI; nano.add(p); });
-    nano.position.set(0, .08, -.3); parte(g, nano, "Arduino Nano", new T.Vector3(0, .6, -.2));
-    const bmp = placa(.11, .13, matPlaca(5, "#5a2a82", "rgba(220,170,255,.45)")); bmp.position.set(-.1, .05, .15); const sb = caja(.025, .01, .025, 0xd8d8d8, { metalness: .9, roughness: .3 }); sb.position.y = .012; bmp.add(sb);
-    parte(g, bmp, "Barómetro BMP280", new T.Vector3(-.6, .4, 0));
-    const mpu = placa(.16, .2, matPlaca(6)); mpu.position.set(.1, .05, .18); const cm = caja(.04, .01, .04, 0x111111); cm.position.y = .012; mpu.add(cm);
-    parte(g, mpu, "Acelerómetro y giroscopio MPU-6050", new T.Vector3(.6, .4, 0));
-    const sd = new T.Group(); const ps = placa(.2, .26, matPlaca(8)); sd.add(ps); const ra = caja(.15, .02, .16, 0xc5cad2, { metalness: 1, roughness: .3 }); ra.position.y = .018; sd.add(ra); const tj = caja(.11, .006, .12, 0x1b2a6a); tj.position.set(0, .03, .02); sd.add(tj);
-    sd.position.set(0, .05, .45); parte(g, sd, "Módulo microSD", new T.Vector3(0, .5, .4));
-    const servo = new T.Group(); const cs = caja(.12, .22, .23, 0x2d5fd6, { roughness: .35 }); servo.add(cs); const orej = caja(.12, .015, .32, 0x2d5fd6, { roughness: .35 }); orej.position.y = .05; servo.add(orej);
-    const brazo = caja(.02, .02, .18, 0xf2f2f2); brazo.position.set(0, .13, .05); servo.add(brazo); const ej = cil(.025, .04, 0xf2f2f2); ej.position.set(0, .12, -.04); servo.add(ej);
-    servo.position.set(0, .13, .8); servo.rotation.y = Math.PI / 2; parte(g, servo, "Micro servo del paracaídas", new T.Vector3(0, .3, .7));
-    const zum = cil(.06, .05, 0x111111, {}, 28); zum.position.set(.12, .045, -.58); parte(g, zum, "Zumbador", new T.Vector3(.5, .3, -.4));
-    const bat = lipo(.16, .08, .3); bat.position.set(-.1, .07, -.62); bat.rotation.y = Math.PI / 2; parte(g, bat, "LiPo 2S 300 mAh", new T.Vector3(-.6, .3, -.4));
-    g.add(cable([[-.02, .1, -.5], [0, .16, -.4], [0, .12, -.3]], 0xc62020, .006));
-    g.add(cable([[.06, .06, .1], [.04, .14, -.05], [.03, .1, -.15]], 0xf2c200, .005));
-    g.add(cable([[-.08, .06, .12], [-.05, .15, -.02], [-.03, .1, -.15]], 0x2d8f3a, .005));
+    nano.position.set(0, .04, -.25); sub(nano, "Arduino Nano", new T.Vector3(0, .55, -.1));
+    // BMP280 y MPU-6050 sobre separadores
+    const bmp = placaComp(.11, .13, 5, "#5a2a82", "rgba(220,170,255,.45)", mt); const sb = malla(cajaGeo(.025, .01, .025), mt.acero); sb.position.y = .014; bmp.add(sb); bmp.position.set(-.1, .03, .14);
+    sub(bmp, "Barómetro BMP280", new T.Vector3(-.5, .45, 0));
+    const mpu = placaComp(.16, .2, 6, "#123a8c", "rgba(120,170,255,.45)", mt, .045); mpu.position.set(.1, .03, .16);
+    sub(mpu, "Acelerómetro y giroscopio MPU-6050", new T.Vector3(.5, .45, 0));
+    // microSD
+    const sd = new T.Group(); sd.add(placa(.2, .26, matPlaca(8))); const ra = malla(cajaGeo(.15, .02, .16), mt.acero); ra.position.y = .018; sd.add(ra); const tj = malla(cajaGeo(.11, .006, .12), new T.MeshStandardMaterial({ color: C(0x1b2a6a), roughness: .4 })); tj.position.set(0, .03, .03); sd.add(tj);
+    sd.position.set(0, .03, .43); sub(sd, "Módulo microSD", new T.Vector3(0, .45, .35));
+    // micro servo azul (SG90) que libera la ojiva
+    const servo = new T.Group(); const azul = new T.MeshStandardMaterial({ color: C(0x2d5fd6), roughness: .35 });
+    servo.add(malla(cajaGeo(.12, .2, .23), azul)); const orej = malla(cajaGeo(.12, .015, .32), azul); orej.position.y = .05; servo.add(orej);
+    const brazo = malla(cajaGeo(.02, .02, .18), mt.blanco); brazo.position.set(0, .125, .05); servo.add(brazo);
+    servo.rotation.y = Math.PI / 2; servo.position.set(-.1, .1, -.56); sub(servo, "Micro servo del paracaídas", new T.Vector3(-.4, .3, -.4));
+    // zumbador, interruptor y batería
+    const zum = new T.Group(); zum.add(malla(cilGeo(.06, .06, .05, 28), mt.negro)); const hz = malla(cilGeo(.012, .012, .052, 10), new T.MeshStandardMaterial({ color: 0x000000 })); zum.add(hz);
+    zum.position.set(.12, .03, -.55); sub(zum, "Zumbador", new T.Vector3(.5, .3, -.3));
+    const bat = lipo(.16, .08, .3); bat.position.set(.1, .055, -.2); bat.rotation.y = Math.PI / 2; bat.position.set(-.1, .055, .02); sub(bat, "LiPo 2S 300 mAh", new T.Vector3(-.4, .35, 0));
+    // cableado
+    e.add(cable([[-.1, .1, -.05], [-.05, .16, -.12], [0, .08, -.2]], 0xc62020, .006));
+    e.add(cable([[-.12, .1, -.05], [-.07, .14, -.12], [-.02, .08, -.2]], 0x111111, .006));
+    e.add(cable([[.06, .05, .12], [.04, .12, 0], [.03, .07, -.12]], 0xf2c200, .005));
+    e.add(cable([[-.08, .05, .12], [-.05, .13, 0], [-.03, .07, -.12]], 0x2d8f3a, .005));
+    e.add(cable([[0, .05, .36], [.12, .1, .2], [.05, .07, -.05]], 0x2a6fd6, .005));
+    g.position.y = -.05;
     return g;
   }
 
@@ -1048,110 +1141,221 @@
     const bat = lipo(.25, .07, .32); bat.position.set(0, -.42, 0); parte(g, bat, "LiPo 1S 1000 mAh", new T.Vector3(0, -.7, 0));
     const para = new T.Group(); const tela = malla(new T.SphereGeometry(.5, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2.6), new T.MeshStandardMaterial({ color: C(NAR), roughness: .9, side: T.DoubleSide })); para.add(tela);
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; para.add(cable([[Math.cos(a) * .37, .3, Math.sin(a) * .37], [0, -.45, 0]], 0xeeeeee, .003)); }
-    para.position.y = 1.4; para.scale.setScalar(.9); parte(g, para, "Paracaídas", new T.Vector3(0, .6, 0));
+    para.position.y = 1.05; para.scale.setScalar(.75); parte(g, para, "Paracaídas", new T.Vector3(0, .6, 0));
     g.position.y = -.25;
     return g;
   }
 
+  /* ================= KIT ESTACIÓN DE TIERRA ================= */
   function estacion() {
-    const g = new T.Group(); g.partes = [];
-    const base = new T.Group(); const bx = caja(.9, .28, .6, 0x1b1d22, { roughness: .4 }); base.add(bx);
-    const pant = placa(.3, .16, new T.MeshStandardMaterial({ map: tex("oled", () => lienzo(256, 128, (c, w, h) => { c.fillStyle = "#02040a"; c.fillRect(0, 0, w, h); c.fillStyle = "#7fd3ff"; c.font = "700 22px monospace"; c.fillText("RSSI -97", 16, 40); c.fillText("SNR  8.5", 16, 72); c.fillText("AZ 212 EL 34", 16, 104); })), emissive: C(0x223344), emissiveIntensity: .6 }), .01);
-    pant.rotation.x = Math.PI / 2; pant.position.set(-.15, .02, .301); base.add(pant);
-    const led = cil(.02, .02, 0x22ff66, { emissive: C(0x22ff66), emissiveIntensity: 2 }, 12); led.rotation.x = Math.PI / 2; led.position.set(.25, .05, .305); base.add(led);
-    parte(g, base, "Caja con ESP32 y pantalla OLED", new T.Vector3(0, -.3, .3));
-    const pan = new T.Group(); const s1 = caja(.22, .42, .42, 0x111111, { roughness: .35 }); s1.position.y = .35; pan.add(s1);
-    const s1t = cil(.05, .06, 0xf2f2f2); s1t.position.y = .58; pan.add(s1t);
-    const sop = caja(.6, .04, .3, 0x2a2d33, { metalness: .8, roughness: .35 }); sop.position.y = .63; pan.add(sop);
-    [-.28, .28].forEach((x) => { const o = caja(.04, .5, .3, 0x2a2d33, { metalness: .8, roughness: .35 }); o.position.set(x, .86, 0); pan.add(o); });
-    const s2 = caja(.42, .22, .42, 0x111111, { roughness: .35 }); s2.position.set(.12, .9, 0); s2.rotation.z = Math.PI / 2; pan.add(s2);
-    parte(g, pan, "Pan-tilt con dos servos MG996R", new T.Vector3(0, 0, 0));
-    const yagi = new T.Group(); const boom = caja(2.6, .07, .07, 0xc49a6c, { roughness: .75 }); yagi.add(boom);
-    const largos = [.78, .7, .66, .63, .6, .58, .56];
-    largos.forEach((l, i) => { const x = -1.15 + i * .38; const e = cil(.012, l * 1.15, 0xd8dbe0, { metalness: 1, roughness: .25 }, 10); e.rotation.x = Math.PI / 2; e.position.set(x, 0, 0); yagi.add(e);
-      if (i === 1) { const d = cil(.03, .1, 0x111111, {}, 12); d.position.set(x, -.05, 0); yagi.add(d); } });
-    yagi.add(cable([[-.77, -.07, 0], [-.6, -.25, 0], [-.1, -.3, 0], [.1, -.15, 0]], 0x111111, .012));
-    yagi.position.set(0, 1.12, 0); yagi.rotation.z = .35; parte(g, yagi, "Antena Yagi de 7 elementos", new T.Vector3(0, .8, 0));
-    g.position.y = -.5;
+    const g = new T.Group(); g.partes = []; const mt = mats();
+    // trípode
+    const tri = new T.Group();
+    const col = malla(cilGeo(.04, .04, .9, 20), mt.aluOsc || mt.aceroOsc); col.position.y = .75; tri.add(col);
+    const nudo = malla(cilGeo(.08, .08, .12, 24), mt.negro); nudo.position.y = .55; tri.add(nudo);
+    for (let i = 0; i < 3; i++) {
+      const a = i / 3 * Math.PI * 2 + .5; const pie = new T.Vector3(Math.cos(a) * .85, .02, Math.sin(a) * .85), arriba = new T.Vector3(0, .55, 0);
+      const largo = pie.distanceTo(arriba); const pata = malla(cilGeo(.025, .025, largo, 12), mt.aceroOsc);
+      pata.position.copy(pie).add(arriba).multiplyScalar(.5); pata.lookAt(arriba); pata.rotateX(Math.PI / 2); tri.add(pata);
+      const goma = malla(cilGeo(.04, .04, .04, 14), mt.negro); goma.position.copy(pie); tri.add(goma);
+    }
+    parte(g, tri, "Trípode", new T.Vector3(0, -.4, 0));
+    // pan-tilt: servo de giro, soporte en U de aluminio y servo de elevación
+    const pt = new T.Group();
+    const base = malla(cajaGeo(.5, .03, .32), mt.alu); base.position.y = 1.22; pt.add(base);
+    const s1 = servoMG(mt); s1.rotation.z = 0; s1.position.set(-.1, 1.42, 0); pt.add(s1);
+    const u = new T.Group(); const pl = malla(cajaGeo(.62, .025, .26), mt.alu); u.add(pl);
+    [-.3, .3].forEach((x) => { const lado = malla(cajaGeo(.025, .42, .26), mt.alu); lado.position.set(x, .21, 0); u.add(lado); });
+    u.position.set(0, 1.71, 0); pt.add(u);
+    const s2 = servoMG(mt); s2.rotation.z = Math.PI / 2; s2.position.set(-.42, 1.95, 0); pt.add(s2);
+    parte(g, pt, "Pan-tilt con dos servos MG996R", new T.Vector3(0, .1, 0));
+    // antena Yagi: brazo cuadrado de aluminio, 7 elementos, dipolo con su caja y el coaxial
+    const yagi = new T.Group();
+    const boom = malla(cajaGeo(2.5, .06, .06), mt.alu); yagi.add(boom);
+    const largos = [.82, .74, .68, .65, .62, .6, .58];
+    largos.forEach((l, i) => {
+      const x = -1.12 + i * .37;
+      if (i === 1) { // dipolo partido con la caja de alimentación
+        [-1, 1].forEach((s) => { const e = malla(cilGeo(.012, .012, l * .55, 10), mt.alu); e.rotation.x = Math.PI / 2; e.position.set(x, 0, s * (l * .275 + .03)); yagi.add(e); });
+        const cj = malla(cajaGeo(.1, .09, .1), mt.negro); cj.position.set(x, -.06, 0); yagi.add(cj);
+      } else { const e = malla(cilGeo(.012, .012, l * 1.15, 10), mt.alu); e.rotation.x = Math.PI / 2; e.position.set(x, 0, 0); yagi.add(e); }
+      const clip = malla(cajaGeo(.05, .08, .05), mt.negro); clip.position.set(x, 0, 0); yagi.add(clip);
+    });
+    yagi.add(cable([[-.75, -.1, 0], [-.4, -.09, .04], [0, -.09, .04], [.2, -.25, .05]], 0x111111, .014));
+    yagi.position.set(0, 2.18, 0); yagi.rotation.z = .3; parte(g, yagi, "Antena Yagi de 7 elementos", new T.Vector3(0, .7, 0));
+    // caja con el ESP32 y la pantalla OLED
+    const caja2 = new T.Group(); const bx = malla(cajaGeo(.7, .24, .46), new T.MeshPhysicalMaterial({ color: C(0x1d2026), roughness: .5, clearcoat: .3 })); caja2.add(bx);
+    const pant = placa(.28, .15, new T.MeshStandardMaterial({ map: tex("oled", () => lienzo(256, 128, (c, w, h) => { c.fillStyle = "#02040a"; c.fillRect(0, 0, w, h); c.fillStyle = "#7fd3ff"; c.font = "700 22px monospace"; c.fillText("RSSI -97", 16, 40); c.fillText("SNR  8.5", 16, 72); c.fillText("AZ 212 EL 34", 16, 104); })), emissive: C(0x223344), emissiveIntensity: .6 }), .01);
+    pant.rotation.x = Math.PI / 2; pant.position.set(-.12, .02, .231); caja2.add(pant);
+    [.16, .24].forEach((x, i) => { const b = malla(cilGeo(.025, .025, .02, 16), i ? mt.rojo : mt.negro); b.rotation.x = Math.PI / 2; b.position.set(x, .02, .235); caja2.add(b); });
+    const led = malla(cilGeo(.012, .012, .01, 12), mt.led); led.rotation.x = Math.PI / 2; led.position.set(.2, -.06, .233); caja2.add(led);
+    const sma = malla(cilGeo(.025, .025, .06, 6), mt.laton); sma.position.set(.25, .15, -.1); caja2.add(sma);
+    [[-.3, .08], [.3, .08], [-.3, -.08], [.3, -.08]].forEach(([x, z]) => { const t = tornillo(.018, mt); t.position.set(x, .12, z * 2.4); caja2.add(t); });
+    caja2.position.set(.75, .12, .55); caja2.rotation.y = -.5;
+    caja2.add(cable([[.25, .17, -.1], [.25, .45, -.3], [-.3, 1.1, -.7]], 0x111111, .014));
+    parte(g, caja2, "Caja con ESP32 y pantalla OLED", new T.Vector3(.5, -.1, .4));
+    g.position.y = -1;
     return g;
   }
 
+  /* ================= KIT MICROMOUSE =================
+     El robot en una casilla del laberinto reglamentario (18 cm, paredes rojas con el canto
+     blanco): el suelo y las paredes son decorado, no piezas. */
   function micromouse() {
-    const g = new T.Group(); g.partes = [];
-    const s = new T.Shape(); s.moveTo(-.46, .46); s.lineTo(.46, .46); s.lineTo(.46, -.2); s.quadraticCurveTo(.46, -.5, 0, -.52); s.quadraticCurveTo(-.46, -.5, -.46, -.2); s.closePath();
+    const g = new T.Group(); g.partes = []; const mt = mats();
+    // la casilla
+    const lab = new T.Group();
+    const suelo = malla(cajaGeo(1.4, .03, 1.4), new T.MeshStandardMaterial({ color: C(0x16171a), roughness: .85 })); suelo.position.y = -.015; lab.add(suelo);
+    const pared = (L, rot, x, z) => { const p = new T.Group(); const lado = malla(cajaGeo(L, .36, .08), new T.MeshStandardMaterial({ color: C(0xb3261e), roughness: .6 })); lado.position.y = .18; p.add(lado); const tope = malla(cajaGeo(L, .012, .08), mt.blanco); tope.position.y = .366; p.add(tope); p.rotation.y = rot; p.position.set(x, 0, z); lab.add(p); };
+    pared(1.4, 0, 0, -.66); pared(1.4, Math.PI / 2, -.66, 0);
+    [[-.66, -.66], [.66, -.66], [-.66, .66]].forEach(([x, z]) => { const po = malla(cajaGeo(.1, .38, .1), mt.blanco); po.position.set(x, .19, z); lab.add(po); });
+    lab.traverse((o) => { o.raycast = () => {}; }); g.add(lab);
+    const r = new T.Group(); r.position.set(.08, 0, .1); r.rotation.y = -.45; g.add(r);
+    const sub = (obj, nombre, dir) => { r.add(obj); obj.userData = { nombre, dir, base: obj.position.clone() }; g.partes.push(obj); };
+    // PCB con huecos para las ruedas
+    const s = new T.Shape();
+    const P = [[-.3, .46], [.3, .46], [.3, .3], [.44, .3], [.44, .02], [.3, .02], [.3, -.18], [.2, -.4], [0, -.48], [-.2, -.4], [-.3, -.18], [-.3, .02], [-.44, .02], [-.44, .3], [-.3, .3]];
+    s.moveTo(P[0][0], P[0][1]); P.slice(1).forEach(([x, y]) => s.lineTo(x, y)); s.closePath();
     const geo = new T.ExtrudeGeometry(s, { depth: .016, bevelEnabled: true, bevelThickness: .003, bevelSize: .003, bevelSegments: 2 });
     { const uv = geo.attributes.uv, pos = geo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + .46) / .92, (pos.getY(i) + .52) / .98); }
-    const pcb = new T.Mesh(geo, [matPlaca(31, "#0d0f12", "rgba(253,114,9,.35)"), new T.MeshStandardMaterial({ color: C(0x6b5b3a) })]); pcb.castShadow = true; pcb.rotation.x = Math.PI / 2; pcb.position.y = .2;
-    parte(g, pcb, "PCB del robot", new T.Vector3(0, 0, 0));
+    const pcb = new T.Mesh(geo, [new T.MeshPhysicalMaterial({ map: texPlacaColor(31, "#0d0f12", "rgba(253,114,9,.35)"), roughness: .35, clearcoat: .6 }), new T.MeshStandardMaterial({ color: C(0x6b5b3a) })]); pcb.castShadow = pcb.receiveShadow = true; pcb.rotation.x = Math.PI / 2; pcb.position.y = .2;
+    const chas = new T.Group(); chas.add(pcb);
+    [[-.24, .4], [.24, .4], [-.2, -.3], [.2, -.3]].forEach(([x, z]) => { const t = tornillo(.022, mt); t.position.set(x, .205, z); chas.add(t); });
+    sub(chas, "PCB del robot", new T.Vector3(0, 0, 0));
+    // tres sensores ToF: frente y diagonales
     const tof = new T.Group();
-    [[0, -.5, 0], [-.36, -.36, Math.PI / 4], [.36, -.36, -Math.PI / 4]].forEach(([x, z, a]) => { const t = new T.Group(); const p = placa(.13, .1, matPlaca(41, "#5a2a82", "rgba(220,170,255,.45)")); p.rotation.x = Math.PI / 2; t.add(p);
-      const v = caja(.05, .03, .02, 0x111111); v.position.z = -.012; t.add(v); [-.012, .012].forEach((dx) => { const l = cil(.007, .01, 0x223377, { metalness: .5, roughness: .1 }, 10); l.rotation.x = Math.PI / 2; l.position.set(dx, 0, -.025); t.add(l); });
+    [[0, -.47, 0], [-.27, -.3, Math.PI / 4], [.27, -.3, -Math.PI / 4]].forEach(([x, z, a]) => { const t = new T.Group(); const p = placa(.13, .1, matPlaca(41, "#5a2a82", "rgba(220,170,255,.45)")); p.rotation.x = Math.PI / 2; t.add(p);
+      const v = malla(cajaGeo(.05, .03, .02), mt.negro); v.position.z = -.012; t.add(v); [-.012, .012].forEach((dx) => { const l = malla(cilGeo(.007, .007, .01, 10), mt.lente); l.rotation.x = Math.PI / 2; l.position.set(dx, 0, -.025); t.add(l); });
       t.position.set(x, .26, z); t.rotation.y = a; tof.add(t); });
-    parte(g, tof, "3 sensores de distancia VL53L0X", new T.Vector3(0, .3, -.4));
-    const mot = new T.Group(); [-1, 1].forEach((sx) => { const m = n20(sx, true); m.position.set(sx * .1, .12, .18); mot.add(m); });
-    parte(g, mot, "Motores N20 con encoder", new T.Vector3(0, -.5, 0));
-    const ru = new T.Group(); [-1, 1].forEach((sx) => { const r = ruedaGoma(.13, .08); r.position.set(sx * .37, .12, .18); ru.add(r); });
-    parte(g, ru, "Ruedas", new T.Vector3(.6, 0, 0));
-    const el = new T.Group(); const esp = caja(.18, .03, .26, 0xc5cad2, { metalness: .9, roughness: .3 }); esp.position.set(0, .23, -.08); el.add(esp);
-    const drv = caja(.08, .015, .08, 0x111111); drv.position.set(.22, .215, .05); el.add(drv);
-    parte(g, el, "ESP32 y driver", new T.Vector3(0, .5, 0));
-    const bat = lipo(.16, .06, .26); bat.position.set(0, .25, .3); bat.rotation.y = Math.PI / 2; parte(g, bat, "LiPo 2S", new T.Vector3(0, .7, .3));
-    g.position.y = -.12;
+    sub(tof, "3 sensores de distancia VL53L0X", new T.Vector3(0, .3, -.4));
+    const mot = new T.Group(); [-1, 1].forEach((sx) => { const m = n20(sx, true); m.position.set(sx * .17, .13, .16); mot.add(m); });
+    sub(mot, "Motores N20 con encoder", new T.Vector3(0, -.4, 0));
+    const ru = new T.Group(); [-1, 1].forEach((sx) => { const w = ruedaGoma(.13, .1); w.position.set(sx * .37, .13, .16); ru.add(w); });
+    sub(ru, "Ruedas", new T.Vector3(.55, 0, 0));
+    // ESP32-WROOM con su lata metálica y antena, driver, giroscopio, botones y LEDs
+    const el = new T.Group();
+    const wroom = new T.Group(); wroom.add(placa(.18, .25, new T.MeshStandardMaterial({ color: C(0x1a1a1a), roughness: .5 }), .012)); const lata = malla(cajaGeo(.15, .025, .17), mt.acero); lata.position.set(0, .018, .03); wroom.add(lata);
+    const ant = malla(new T.BoxGeometry(.14, .002, .05), mt.laton); ant.position.set(0, .008, -.09); wroom.add(ant);
+    wroom.position.set(0, .225, .05); el.add(wroom);
+    const drv = chipIC(.08, .08, mt, 6); drv.position.set(.17, .225, .22); el.add(drv);
+    const giro = chipIC(.05, .05, mt, 3); giro.position.set(-.17, .222, -.1); el.add(giro);
+    [-.1, .1].forEach((x, i) => { const b = new T.Group(); b.add(malla(cajaGeo(.06, .025, .06), mt.acero)); const bt = malla(cilGeo(.018, .018, .02, 14), i ? mt.rojo : mt.negro); bt.position.y = .02; b.add(bt); b.position.set(x, .225, .36); el.add(b); });
+    [-.06, 0, .06].forEach((x, i) => { const l = malla(cajaGeo(.03, .015, .02), i === 1 ? mt.ledR : mt.led); l.position.set(x, .224, -.2); el.add(l); });
+    sub(el, "ESP32 y driver", new T.Vector3(0, .45, 0));
+    const bat = lipo(.14, .06, .3); bat.position.set(0, .27, .3); bat.rotation.y = Math.PI / 2; const bg = new T.Group(); bg.add(bat);
+    bg.add(cable([[-.1, .27, .3], [-.18, .3, .22], [-.2, .24, .12]], 0xc62020, .007)); bg.add(cable([[-.1, .26, .32], [-.2, .29, .24], [-.22, .24, .14]], 0x111111, .007));
+    sub(bg, "LiPo 2S", new T.Vector3(0, .6, .25));
     return g;
   }
 
+  /* ================= KIT MINISUMO =================
+     10 × 10 cm y 500 g: chasis bajo de PETG sobre una placa de lastre de acero, cuchilla de acero
+     en ángulo delante, ruedas de silicona dentro del ancho reglamentario y la PCB encima. */
   function minisumo() {
-    const g = new T.Group(); g.partes = [];
-    const gris = new T.MeshStandardMaterial({ color: C(0x2a2d33), roughness: .7 });
-    const ch = new T.Group(); const cuerpo = malla(cajaGeo(.9, .32, .78), gris); cuerpo.position.set(0, .22, .06); ch.add(cuerpo);
-    const tapa = placa(.86, .74, matPlaca(51, "#0d0f12", "rgba(253,114,9,.35)")); tapa.position.set(0, .39, .06); ch.add(tapa);
-    parte(g, ch, "Chasis impreso y PCB", new T.Vector3(0, 0, 0));
-    const fs = new T.Shape(); fs.moveTo(0, .3); fs.lineTo(.035, .3); fs.lineTo(.26, .006); fs.lineTo(.26, 0); fs.lineTo(.22, 0); fs.closePath();
-    const hoja = malla(new T.ExtrudeGeometry(fs, { depth: .98, bevelEnabled: false }), new T.MeshStandardMaterial({ color: C(0xe3e6ea), metalness: .75, roughness: .32 }));
-    hoja.rotation.set(0, Math.PI / 2, 0); hoja.position.set(-.49, .005, -.33);
-    parte(g, hoja, "Cuchilla de acero", new T.Vector3(0, -.1, -.5));
-    const ru = new T.Group(); [-1, 1].forEach((sx) => { const r = ruedaGoma(.2, .16); r.position.set(sx * .45, .2, .18); ru.add(r); });
-    parte(g, ru, "Ruedas de silicona", new T.Vector3(.6, 0, 0));
-    const sen = new T.Group(); [-.22, .22].forEach((x) => { const v = caja(.1, .06, .02, 0x111111); v.position.set(x, .3, -.335); sen.add(v); const l = cil(.012, .01, 0x223377, { metalness: .5, roughness: .1 }, 10); l.rotation.x = Math.PI / 2; l.position.set(x, .3, -.35); sen.add(l); });
-    parte(g, sen, "Sensores de rival VL53L0X", new T.Vector3(0, .3, -.5));
-    const el = new T.Group(); const nano = placa(.18, .43, matPlaca(11)); nano.position.set(-.18, .42, .06); el.add(nano);
-    const ir = new T.Group(); const pir = placa(.14, .14, matPlaca(52, "#0f3b26")); ir.add(pir); const rec = caja(.06, .07, .05, 0x111111); rec.position.y = .04; ir.add(rec); const dom = malla(new T.SphereGeometry(.025, 16, 10), new T.MeshStandardMaterial({ color: C(0x111111), roughness: .1 })); dom.position.set(0, .05, -.03); ir.add(dom);
-    ir.position.set(.22, .42, -.2); el.add(ir);
+    const g = new T.Group(); g.partes = []; const mt = mats();
+    const petg = new T.MeshPhysicalMaterial({ color: C(0x1d1f24), roughness: .5, clearcoat: .2 });
+    const ch = new T.Group();
+    const lastre = malla(cajaGeo(.6, .05, .7), mt.aceroOsc); lastre.position.set(0, .05, .07); ch.add(lastre);
+    const cuerpo = malla(cajaGeo(.56, .2, .62), petg); cuerpo.position.set(0, .18, .1); ch.add(cuerpo);
+    const frente = malla(cajaGeo(.9, .16, .1), petg); frente.position.set(0, .14, -.25); ch.add(frente);
+    const trasera = malla(cajaGeo(.9, .14, .08), petg); trasera.position.set(0, .13, .42); ch.add(trasera);
+    [-.3, .3].forEach((x) => { const v = malla(cajaGeo(.1, .05, .03), new T.MeshStandardMaterial({ color: 0x050506 })); v.position.set(x * .6, .16, -.3); ch.add(v); }); // ventanas de los sensores
+    [-1, 1].forEach((s) => { const f = malla(cajaGeo(.04, .012, .1), mt.naranja || new T.MeshStandardMaterial({ color: C(NAR) })); f.position.set(s * .42, .225, -.25); ch.add(f); });
+    sub0(g, ch, "Chasis impreso y PCB", new T.Vector3(0, 0, 0));
+    function sub0(gr, obj, nombre, dir) { parte(gr, obj, nombre, dir); }
+    // cuchilla de acero inclinada, con tornillos avellanados
+    const cu = new T.Group(); const hoja = malla(cajaGeo(.9, .016, .26), new T.MeshStandardMaterial({ color: C(0xe3e6ea), metalness: .85, roughness: .22 }));
+    cu.add(hoja); [-.3, 0, .3].forEach((x) => { const t = malla(cilGeo(.018, .012, .01, 16), mt.acero); t.position.set(x, .01, .08); cu.add(t); });
+    cu.rotation.x = -.6; cu.position.set(0, .085, -.4);
+    parte(g, cu, "Cuchilla de acero", new T.Vector3(0, -.05, -.45));
+    const mot = new T.Group(); [-1, 1].forEach((sx) => { const m = n20(sx); m.position.set(sx * .2, .17, .12); mot.add(m); });
+    parte(g, mot, "Micromotores N20", new T.Vector3(0, -.45, 0));
+    const ru = new T.Group(); [-1, 1].forEach((sx) => { const w = ruedaGoma(.17, .13); w.position.set(sx * .385, .17, .12); ru.add(w); });
+    parte(g, ru, "Ruedas de silicona", new T.Vector3(.5, 0, 0));
+    const sen = new T.Group(); [-.18, .18].forEach((x) => { const t = new T.Group(); const p = placa(.12, .1, matPlaca(41, "#5a2a82", "rgba(220,170,255,.45)")); p.rotation.x = Math.PI / 2; t.add(p); const v = malla(cajaGeo(.05, .03, .02), mt.negro); v.position.z = -.012; t.add(v); [-.012, .012].forEach((dx) => { const l = malla(cilGeo(.007, .007, .01, 10), mt.lente); l.rotation.x = Math.PI / 2; l.position.set(dx, 0, -.025); t.add(l); }); t.position.set(x, .16, -.19); sen.add(t); });
+    parte(g, sen, "Sensores de rival VL53L0X", new T.Vector3(0, .25, -.35));
+    const lin = new T.Group(); [-.38, .38].forEach((x) => { const q = malla(cajaGeo(.06, .03, .06), mt.negro); q.position.set(x, .06, -.25); lin.add(q); });
+    parte(g, lin, "Sensores de línea QRE1113", new T.Vector3(0, -.35, -.2));
+    // PCB superior con Nano, driver, módulo de arranque, interruptor y LEDs
+    const el = new T.Group();
+    const pcb = placa(.58, .72, new T.MeshPhysicalMaterial({ map: texPlacaColor(51, "#0d0f12", "rgba(253,114,9,.35)"), roughness: .35, clearcoat: .6 })); pcb.position.set(0, .3, .08); el.add(pcb);
+    [[-.25, -.24], [.25, -.24], [-.25, .4], [.25, .4]].forEach(([x, z]) => { const t = tornillo(.02, mt); t.position.set(x, .31, z); el.add(t); });
+    const nano = new T.Group(); nano.add(placa(.17, .42, matPlaca(11))); const mcu = chipIC(.07, .07, mt, 8); mcu.rotation.y = Math.PI / 4; mcu.position.y = .02; nano.add(mcu); const usb = malla(cajaGeo(.07, .035, .05), mt.acero); usb.position.set(0, .025, .2); nano.add(usb);
+    nano.position.set(-.16, .33, .08); el.add(nano);
+    const drv = placaComp(.14, .12, 52, "#7a1d1d", "rgba(255,150,150,.4)", mt, .05); drv.position.set(.15, .33, .25); el.add(drv);
+    const ir = new T.Group(); ir.add(placa(.14, .14, matPlaca(52, "#0f3b26"))); const rec = malla(cajaGeo(.06, .07, .05), mt.negro); rec.position.y = .04; ir.add(rec); const dom = malla(new T.SphereGeometry(.025, 16, 10), new T.MeshStandardMaterial({ color: C(0x111111), roughness: .1 })); dom.position.set(0, .05, -.03); ir.add(dom);
+    ir.position.set(.15, .33, -.12); el.add(ir);
+    const intr = new T.Group(); intr.add(malla(cajaGeo(.08, .04, .04), mt.negro)); const pal = malla(cajaGeo(.015, .04, .015), mt.acero); pal.position.set(.015, .035, 0); pal.rotation.z = -.4; intr.add(pal); intr.position.set(.2, .33, .04); el.add(intr);
+    [0, .05].forEach((z, i) => { const l = malla(cajaGeo(.03, .015, .02), i ? mt.ledR : mt.led); l.position.set(.06, .315, z - .2); el.add(l); });
     parte(g, el, "Arduino Nano y módulo de arranque IR", new T.Vector3(0, .5, 0));
-    const bat = lipo(.32, .07, .2); bat.position.set(.18, .45, .25); parte(g, bat, "LiPo 2S 450 mAh", new T.Vector3(.3, .7, .3));
-    g.position.y = -.2;
+    const bg = new T.Group(); const bat = lipo(.3, .07, .16); bat.position.set(-.05, .37, .36); bg.add(bat);
+    bg.add(cable([[.11, .37, .36], [.2, .4, .3], [.22, .34, .22]], 0xc62020, .008)); bg.add(cable([[.11, .36, .38], [.22, .39, .33], [.25, .34, .24]], 0x111111, .008));
+    const xt = malla(cajaGeo(.05, .04, .07), new T.MeshStandardMaterial({ color: C(0xe8c21a), roughness: .5 })); xt.position.set(.23, .34, .2); bg.add(xt);
+    parte(g, bg, "LiPo 2S 450 mAh", new T.Vector3(.2, .6, .3));
+    g.position.y = -.15;
     return g;
   }
 
+  /* ================= KITS ANTWEIGHT (150 g) =================
+     Cuña con elevador: carcasa de TPU naranja con tapa de policarbonato transparente, ruedas más
+     altas que el chasis (puede luchar del revés) y un elevador de titanio delante.
+     Spinner: chasis negro en U, motor brushless exterior en la boca y barra de acero encima, que gira. */
   function antweight({ spinner = false } = {}) {
-    const g = new T.Group(); g.partes = [];
+    const g = new T.Group(); g.partes = []; const mt = mats();
     const tpu = new T.MeshPhysicalMaterial({ color: C(spinner ? 0x1d1f24 : NAR), roughness: .55, clearcoat: .2 });
-    const perfil = new T.Shape(); perfil.moveTo(-.48, 0); perfil.lineTo(.4, 0); perfil.lineTo(.48, .02); perfil.lineTo(.2, .26); perfil.lineTo(-.48, .26); perfil.closePath();
-    const cuerpo = malla(new T.ExtrudeGeometry(perfil, { depth: .7, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 3 }), tpu);
-    cuerpo.rotation.y = Math.PI / 2; cuerpo.position.set(-.35, .04, 0);
-    const ch = new T.Group(); ch.add(cuerpo);
-    const inter = cil(.04, .03, 0xd62f2f, {}, 16); inter.position.set(.2, .31, .3); ch.add(inter);
-    parte(g, ch, "Chasis de TPU", new T.Vector3(0, 0, 0));
-    const ru = new T.Group(); [-1, 1].forEach((sx) => { const r = ruedaGoma(.17, .12, spinner ? NAR : 0x1d1f24); r.position.set(sx * .47, .17, .2); ru.add(r); });
-    parte(g, ru, "Ruedas de TPU", new T.Vector3(.5, 0, 0));
-    const mal = placa(.2, .26, matPlaca(61, "#14161a")); mal.position.set(-.12, .32, .1); const ant = cable([[-.085, .012, .11], [-.1, .08, .14], [-.14, .15, .19]], 0x111111, .004); mal.add(ant); // antena del receptor, saliendo de la placa
-    parte(g, mal, "Malenki Nano (receptor y variadores)", new T.Vector3(0, .5, 0));
-    if (spinner) {
-      const arma = new T.Group(); const mot = cil(.14, .12, 0x2a2d33, { metalness: .8, roughness: .3 }, 36); mot.position.y = .38; arma.add(mot);
-      const cobre = cil(.12, .08, 0xb87333, { metalness: 1, roughness: .35 }, 36); cobre.position.y = .3; arma.add(cobre);
-      const barra = caja(1.2, .05, .16, 0xe3e6ea, { metalness: .75, roughness: .3 }); barra.position.y = .47; arma.add(barra);
-      [-.6, .6].forEach((x) => { const d = caja(.06, .05, .18, 0x9aa0a8, { metalness: 1, roughness: .3 }); d.position.set(x, .47, .02); arma.add(d); });
-      arma.position.set(0, 0, -.15); parte(g, arma, "Arma: brushless y barra de acero", new T.Vector3(0, .6, 0));
-      const bat = lipo(.26, .06, .14); bat.position.set(.14, .32, .25); parte(g, bat, "LiPo 2S 300 mAh", new T.Vector3(.4, .6, .3));
+    const ch = new T.Group();
+    if (!spinner) {
+      // perfil lateral de cuña (z hacia delante es negativo)
+      const pf = new T.Shape(); pf.moveTo(-.5, .015); pf.lineTo(-.15, .22); pf.lineTo(.42, .22); pf.lineTo(.46, .18); pf.lineTo(.46, .02); pf.lineTo(.42, 0); pf.lineTo(-.48, 0); pf.closePath();
+      const cuerpo = malla(new T.ExtrudeGeometry(pf, { depth: .56, bevelEnabled: true, bevelThickness: .015, bevelSize: .015, bevelSegments: 3 }), tpu);
+      cuerpo.rotation.y = -Math.PI / 2; cuerpo.position.set(.28, 0, 0); ch.add(cuerpo);
     } else {
-      const el = new T.Group(); const brazo = new T.Shape(); brazo.moveTo(0, 0); brazo.lineTo(.62, -.04); brazo.lineTo(.62, .02); brazo.lineTo(.05, .08); brazo.closePath();
-      const b = malla(new T.ExtrudeGeometry(brazo, { depth: .5, bevelEnabled: true, bevelThickness: .01, bevelSize: .01, bevelSegments: 2 }), new T.MeshStandardMaterial({ color: C(0xe3e6ea), metalness: .75, roughness: .32 }));
-      b.rotation.y = Math.PI / 2; b.position.set(-.25, .32, .05); el.add(b);
-      const m = n20(1); m.scale.setScalar(.8); m.position.set(0, .34, .1); el.add(m);
-      parte(g, el, "Elevador con motor N20", new T.Vector3(0, .5, -.3));
-      const bat = lipo(.22, .05, .12); bat.position.set(.15, .31, .3); parte(g, bat, "LiPo 2S 180 mAh", new T.Vector3(.4, .6, .3));
+      const base = malla(cajaGeo(.56, .04, .86), new T.MeshStandardMaterial({ color: C(0x2a2d33), metalness: .7, roughness: .35 })); base.position.set(0, .04, .1); ch.add(base);
+      [-1, 1].forEach((s) => { const lado = malla(cajaGeo(.07, .2, 1.0), tpu); lado.position.set(s * .245, .12, .03); ch.add(lado); });
+      const tras = malla(cajaGeo(.56, .2, .08), tpu); tras.position.set(0, .12, .5); ch.add(tras);
+      const puente = malla(cajaGeo(.56, .16, .07), tpu); puente.position.set(0, .1, -.08); ch.add(puente);
     }
-    g.position.y = -.2;
+    // tapa transparente con tornillos
+    const tapa = malla(cajaGeo(spinner ? .56 : .5, .012, spinner ? .5 : .52), mt.pc); tapa.position.set(0, spinner ? .23 : .232, spinner ? .22 : .16); tapa.raycast = () => {}; ch.add(tapa);
+    [[-.22, -.06], [.22, -.06], [-.22, .4], [.22, .4]].forEach(([x, z]) => { const t = tornillo(.016, mt); t.position.set(x, .24, z + (spinner ? .0 : -.02)); ch.add(t); });
+    const inter = new T.Group(); inter.add(malla(cilGeo(.045, .045, .03, 20), mt.rojo)); const asa = malla(cajaGeo(.07, .03, .02), mt.rojo); asa.position.y = .03; inter.add(asa);
+    inter.position.set(.16, .25, .38); ch.add(inter);
+    parte(g, ch, spinner ? "Chasis de TPU" : "Chasis de TPU", new T.Vector3(0, 0, 0));
+    const ru = new T.Group(); [-1, 1].forEach((sx) => { const w = ruedaGoma(.17, .11, spinner ? NAR : 0x1d1f24); w.position.set(sx * .355, .17, .24); ru.add(w); });
+    parte(g, ru, "Ruedas de TPU", new T.Vector3(.5, 0, 0));
+    const mot = new T.Group(); [-1, 1].forEach((sx) => { const m = n20(sx); m.scale.setScalar(.85); m.position.set(sx * .16, .17, .24); mot.add(m); });
+    parte(g, mot, "Micromotores N20", new T.Vector3(0, -.4, 0));
+    // electrónica bajo la tapa
+    const mal = new T.Group(); mal.add(placa(.2, .26, matPlaca(61, "#14161a"))); const ic = chipIC(.05, .05, mt, 4); ic.position.y = .02; mal.add(ic);
+    mal.add(cable([[-.085, .012, .11], [-.1, .08, .14], [-.14, .15, .19]], 0x111111, .004));
+    mal.position.set(-.1, .12, spinner ? .3 : .05); parte(g, mal, "Malenki Nano (receptor y variadores)", new T.Vector3(0, .55, 0));
+    if (spinner) {
+      // motor exterior: campana con ranuras, bobinado de cobre y la barra con dientes
+      const arma = new T.Group();
+      const soporte = malla(cajaGeo(.4, .03, .24), mt.alu); soporte.position.y = .07; arma.add(soporte);
+      const est = malla(cilGeo(.11, .11, .06, 28), mt.cobre); est.position.y = .11; arma.add(est);
+      const campana = malla(cilGeo(.13, .13, .1, 36), new T.MeshStandardMaterial({ color: C(0x2a2d33), metalness: .85, roughness: .28 })); campana.position.y = .19; arma.add(campana);
+      const rotor = new T.Group(); rotor.position.y = .25;
+      const barra = malla(cajaGeo(1.02, .045, .13), new T.MeshStandardMaterial({ color: C(0xd6dade), metalness: .9, roughness: .22 })); rotor.add(barra);
+      [-1, 1].forEach((s) => { const d = malla(cajaGeo(.08, .06, .14), new T.MeshStandardMaterial({ color: C(0x8f959e), metalness: 1, roughness: .3 })); d.position.set(s * .48, 0, s * .01); rotor.add(d); });
+      [[-.05, -.03], [.05, -.03], [-.05, .03], [.05, .03]].forEach(([x, z]) => { const t = tornillo(.014, mt); t.position.set(x, .025, z); rotor.add(t); });
+      arma.add(rotor); arma.position.set(0, 0, -.34);
+      parte(g, arma, "Arma: brushless y barra de acero", new T.Vector3(0, .55, -.2));
+      g.userData.animar = (t, desp) => { rotor.rotation.y = t * 2.2; };
+      const esc = malla(cajaGeo(.12, .05, .2), new T.MeshStandardMaterial({ color: C(0x2a6fd6), roughness: .3, clearcoat: .5 })); esc.position.set(.12, .1, .2);
+      const bat = lipo(.24, .06, .13); bat.position.set(.06, .12, .4); const bg = new T.Group(); bg.add(esc); bg.add(bat);
+      parte(g, bg, "LiPo 2S 300 mAh", new T.Vector3(.35, .5, .3));
+    } else {
+      // elevador: placa de titanio sobre la cuña, dos brazos y el eje con su engranaje
+      const el = new T.Group(); const ti = new T.MeshStandardMaterial({ color: C(0x9aa1ab), metalness: .9, roughness: .3 });
+      const pala = malla(cajaGeo(.5, .014, .42), ti); pala.rotation.x = -.54; pala.position.set(0, .14, -.33); el.add(pala);
+      [-.2, .2].forEach((x) => { const b = malla(cajaGeo(.025, .05, .55), ti); b.position.set(x, .275, .02); b.rotation.x = -.08; el.add(b); });
+      const eje = malla(cilGeo(.02, .02, .5, 14), mt.acero); eje.rotation.z = Math.PI / 2; eje.position.set(0, .29, .3); el.add(eje);
+      const eng = malla(cilGeo(.06, .06, .03, 24), mt.laton); eng.rotation.z = Math.PI / 2; eng.position.set(.06, .29, .3); el.add(eng);
+      const m = n20(1); m.scale.setScalar(.7); m.position.set(-.05, .2, .3); el.add(m);
+      parte(g, el, "Elevador con motor N20", new T.Vector3(0, .45, -.25));
+      const bat = lipo(.22, .05, .12); bat.position.set(.13, .1, .1); parte(g, bat, "LiPo 2S 180 mAh", new T.Vector3(.4, .5, .2));
+    }
     return g;
   }
 
@@ -1227,17 +1431,24 @@
     let modelo = null, despiece = 0, desp = 0;
     let rotY = op.rotY ?? .6, rotX = op.rotX ?? .15, vY = 0, auto = op.auto !== false, arrastrando = false, px = 0, py = 0;
     const dist0 = op.distancia || 5.5; let dist = dist0, tam = null;
-    /* Distancia para que el modelo quepa entero, tenga la forma que tenga el visor */
-    const ajustarDist = () => {
-      if (!tam) return;
-      const tv = Math.tan((op.fov || 30) * Math.PI / 360), th = tv * (cam.aspect || 1), ancho = Math.max(tam.x, tam.z);
-      dist = Math.max(dist0 * .5, (tam.y / 2) / tv * 1.08, (ancho / 2) / th * 1.08) + ancho / 3;
+    /* Distancia para que el modelo quepa entero, tenga la forma que tenga el visor y lo mire
+       desde donde lo mire. Se usa el radio del modelo alrededor de su eje de giro, así al girarlo
+       ninguna esquina se sale del encuadre y la cámara nunca puede quedar dentro del modelo. */
+    let radioGiro = 0, altoMax = 0, distFit = dist0;
+    const fit = (el) => {
+      const tv = Math.tan((op.fov || 30) * Math.PI / 360), th = tv * (cam.aspect || 1);
+      const vertical = altoMax * Math.abs(Math.cos(el)) + radioGiro * Math.abs(Math.sin(el));
+      return Math.max(dist0 * .5, Math.max(radioGiro / th, vertical / tv) * 1.04 + radioGiro * .25);
     };
+    const ajustarDist = () => { if (tam) dist = distFit = fit(rotX); };
     const etiquetas = op.etiquetas || null;
     const poner = (m) => {
       if (modelo) piv.remove(modelo);
       modelo = m; acabado(m); piv.add(m);
-      const caja = new T.Box3().setFromObject(m); tam = caja.getSize(new T.Vector3()); ajustarDist();
+      const caja = new T.Box3().setFromObject(m); tam = caja.getSize(new T.Vector3());
+      radioGiro = Math.hypot(Math.max(-caja.min.x, caja.max.x), Math.max(-caja.min.z, caja.max.z));
+      altoMax = Math.max(Math.abs(caja.max.y - (op.mirarY || 0)), Math.abs(caja.min.y - (op.mirarY || 0)));
+      ajustarDist();
       // sombras: la cámara de sombras abarca justo el modelo para que sean nítidas
       const radio = caja.getBoundingSphere(new T.Sphere()).radius;
       const sc = sol.shadow.camera; sc.left = sc.bottom = -radio * 1.25; sc.right = sc.top = radio * 1.25; sc.near = .05; sc.far = radio * 12; sc.updateProjectionMatrix();
@@ -1302,11 +1513,13 @@
       desp += (objetivoDesp - desp) * .08;
       tilt += ((sobre ? mxN * .35 : 0) - tilt) * .06; tiltX += ((sobre ? myN * .18 : 0) - tiltX) * .06;
       modelo.partes.forEach((p) => { p.position.copy(p.userData.base).addScaledVector(p.userData.dir, desp); });
+      if (modelo.userData.animar && !reducir) modelo.userData.animar(t, desp);
       piv.rotation.set(0, rotY + tilt, 0);
       if (op.flotar && !reducir) piv.position.y = Math.sin(t * .8) * .06;
       // la inclinación se hace moviendo la cámara alrededor del modelo
       const el = rotX + tiltX, ce = Math.cos(el), se = Math.sin(el);
-      const D = dist * (1 + desp * .55) + desp * 1.2, cy = op.camY || .4, my = op.mirarY || 0;
+      if (tam) { distFit += (fit(el) - distFit) * .12; dist = distFit; }
+      const D = dist * (1 + desp * .55) + desp * 1.2 * Math.min(1, radioGiro), cy = op.camY || .4, my = op.mirarY || 0;
       cam.position.set(0, cy * ce + D * se, D * ce - cy * se);
       cam.up.set(0, ce, -se); cam.lookAt(0, my * ce, -my * se); if (op.alabeo) cam.rotateZ(op.alabeo);
       renderer.render(escena, cam);
