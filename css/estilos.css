@@ -92,7 +92,12 @@ h1, h2, h3, h4 { margin: 0 0 .45em; line-height: 1.05; text-wrap: balance; font-
   position: fixed; inset: 0 0 auto; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   padding: 14px max(4vw, 18px); transition: background .4s, padding .4s, border-color .4s; border-bottom: 1px solid transparent;
 }
-.cabecera.solida { background: rgba(7, 8, 11, .86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding-block: 9px; border-color: var(--linea); }
+/* El fondo con desenfoque va en ::before: si se pone en la propia cabecera,
+   el backdrop-filter atrapa al menú móvil (position: fixed) dentro de la franja de la cabecera. */
+.cabecera::before { content: ""; position: absolute; inset: 0; z-index: -1; background: transparent; transition: background .4s; pointer-events: none; }
+.cabecera.solida { padding-block: 9px; border-color: var(--linea); }
+.cabecera.solida::before { background: rgba(7, 8, 11, .86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.nav a { white-space: nowrap; }
 .marca { display: flex; align-items: center; gap: .65rem; color: var(--tinta); text-decoration: none; font-weight: 900; font-stretch: 125%; text-transform: uppercase; font-size: 1.02rem; letter-spacing: -.01em; }
 .marca img { width: 40px; height: 40px; object-fit: contain; transition: transform .6s var(--ease); }
 .marca:hover img { transform: rotate(-30deg); }
@@ -333,11 +338,16 @@ h1, h2, h3, h4 { margin: 0 0 .45em; line-height: 1.05; text-wrap: balance; font-
   .pie-columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .merch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 860px) {
-  .menu-boton { display: block; }
-  .nav { position: fixed; inset: 0; z-index: -1; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1.2rem; padding: 90px 8vw 40px; background: var(--fondo); opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+/* Menú desplegable: a partir de 1100px los 6 enlaces + logo ya no caben en una línea */
+@media (max-width: 1100px) {
+  .menu-boton { display: block; position: relative; z-index: 2; }
+  .cabecera .marca { position: relative; z-index: 2; }
+  .nav { position: fixed; inset: 0; height: 100vh; height: 100dvh; z-index: 1; flex-direction: column; align-items: flex-start; justify-content: safe center; gap: 1.2rem; padding: 96px 8vw 40px; overflow-y: auto; overscroll-behavior: contain; background: var(--fondo); opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
   .nav.abierto { opacity: 1; visibility: visible; }
-  .nav a:not(.boton) { font-size: 1.8rem; font-weight: 800; font-stretch: 125%; text-transform: uppercase; color: var(--tinta); }
+  .nav a:not(.boton) { font-size: clamp(1.3rem, 5.5vw, 1.8rem); font-weight: 800; font-stretch: 125%; text-transform: uppercase; color: var(--tinta); white-space: normal; }
+  .nav .boton { margin-top: .6rem; }
+}
+@media (max-width: 860px) {
   .dos, .pie-cta { grid-template-columns: minmax(0, 1fr); }
   .cifras, .datos-clave { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cifras > div:nth-child(2) { border-right: 0; }

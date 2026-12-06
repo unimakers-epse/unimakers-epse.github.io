@@ -42,14 +42,19 @@
 
   const btn = cab.querySelector(".menu-boton");
   const nav = cab.querySelector(".nav");
-  btn.addEventListener("click", () => {
-    const abierto = nav.classList.toggle("abierto");
-    btn.setAttribute("aria-expanded", abierto);
+  const menuMovil = matchMedia("(max-width: 1100px)");
+  const ponerMenu = (abierto) => {
+    nav.classList.toggle("abierto", abierto);
+    btn.setAttribute("aria-expanded", String(abierto));
+    document.documentElement.style.overflow = abierto ? "hidden" : "";
     document.body.style.overflow = abierto ? "hidden" : "";
-  });
-  nav.addEventListener("click", (e) => {
-    if (e.target.closest("a")) { nav.classList.remove("abierto"); btn.setAttribute("aria-expanded", "false"); document.body.style.overflow = ""; }
-  });
+  };
+  btn.addEventListener("click", () => ponerMenu(!nav.classList.contains("abierto")));
+  nav.addEventListener("click", (e) => { if (e.target.closest("a")) ponerMenu(false); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && nav.classList.contains("abierto")) { ponerMenu(false); btn.focus(); } });
+  // Si se agranda la ventana con el menú abierto, se cierra para no dejar la página bloqueada
+  menuMovil.addEventListener("change", (e) => { if (!e.matches) ponerMenu(false); });
+  addEventListener("pageshow", () => ponerMenu(false));
 
   /* ---------- Pie ---------- */
   const pie = document.createElement("footer");
