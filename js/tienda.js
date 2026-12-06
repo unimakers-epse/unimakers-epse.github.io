@@ -24,7 +24,7 @@
     }));
 
     let visor = null, actual = 0;
-    const lienzo = dlg.querySelector("canvas"), rango = dlg.querySelector("[data-despiece]");
+    const lienzo = dlg.querySelector("canvas");
     const $ = (s) => dlg.querySelector(s);
     const lista = (el, items) => { el.innerHTML = items.map((t) => `<li>${t}</li>`).join(""); };
     const abrir = (i) => {
@@ -46,12 +46,11 @@
       const caja = $(".fk-visor");
       if (webgl) {
         if (!visor) visor = UM3D.visor(lienzo, { interactivo: true, distancia: 1, rotX: .45, rotY: 2.4, velocidad: .25 });
-        visor.poner(UM3D[k.modelo]()); rango.value = 0; visor.despiece = 0;
+        visor.poner(UM3D[k.modelo]());
         caja.style.backgroundImage = "";
       } else { caja.classList.add("sin-3d"); caja.style.backgroundImage = `url(${raiz}img/kits/${k.id}.webp)`; }
       if (!dlg.open) dlg.showModal();
     };
-    rango.addEventListener("input", () => { if (visor) visor.despiece = +rango.value; });
     rejilla.addEventListener("click", (e) => { const t = e.target.closest(".tarjeta-kit"); if (t) abrir(+t.dataset.i); });
     dlg.addEventListener("click", (e) => {
       if (e.target === dlg || e.target.closest("[data-cerrar]")) dlg.close();

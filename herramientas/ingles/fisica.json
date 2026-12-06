@@ -311,5 +311,9 @@
  "kits": "kits",
  "del club traen todo esto montado en un proyecto real. Y en": "bring all of this together in a real project. And in",
  "la arena": "the arena",
- "puedes pilotar un robot de combate en el simulador.": "you can drive a combat robot in the simulator."
+ "puedes pilotar un robot de combate en el simulador.": "you can drive a combat robot in the simulator.",
+ "Modelo 3D de un cohete con motor híbrido: pasa el ratón para ver el nombre de cada pieza": "3D model of a rocket with a hybrid motor: hover to see the name of each part",
+ "Pasa el ratón por el cohete para ver el nombre de cada parte: el tanque, la válvula y el motor.": "Hover over the rocket to see the name of each part: the tank, the valve and the motor.",
+ "Modelo 3D de un CubeSat 1U: pasa el ratón para ver el nombre de cada pieza": "3D model of a 1U CubeSat: hover to see the name of each part",
+ "Pasa el ratón por encima para ver el nombre de cada pieza. Arriba las antenas, después el ordenador, la batería, la radio y la cámara, y las células solares por fuera.": "Hover over it to see the name of each part. Antennas on top, then the computer, the battery, the radio and the camera, with the solar cells outside."
 }

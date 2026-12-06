@@ -12,7 +12,7 @@ web-club/
 ├── competiciones.html    cómo es cada competición, con fechas y enlaces oficiales
 ├── fisica.html          «Para los más curiosos»: la física de cohetes, motores, órbitas, satélites, PID y combate, con laboratorios interactivos
 ├── patrocina.html        para empresas: por qué, dónde va el logo, formas de ayudar (sin importes)
-├── tienda.html           los kits: al pulsar uno se abre su ficha con modelo 3D desmontable, piezas, ficha técnica y tutorial (sin precios)
+├── tienda.html           los kits: al pulsar uno se abre su ficha con modelo 3D, piezas, ficha técnica y tutorial (sin precios)
 ├── proyectos/
 │   ├── euroc.html        Cohete · EuRoC: categorías, reglas, perfil de vuelo, modelo 3D (sólido o híbrido)
 │   ├── fys.html          Satélite · Fly Your Satellite!: el programa, sus fases (Design Booster 2026-2028) y requisitos
@@ -24,14 +24,14 @@ web-club/
 ├── simuladores/robots3d.js  los robots, la arena y la luz de la vista 3D (todo generado por código: chasis, ruedas, armas, electrónica, chapa del suelo)
 ├── js/datos.js           ★ ENLACES, COMPETICIONES y PATROCINADORES ★
 ├── js/comun.js           menú, pie y animaciones (compartido)
-├── js/modelos.js         modelos 3D propios: CubeSat, cohete (sólido o híbrido), velocista, minisumo, kits y protoboard (al pasar el ratón se abren y dicen el nombre de cada pieza)
+├── js/modelos.js         modelos 3D propios: CubeSat, cohete (sólido o híbrido), velocista, minisumo, kits y protoboard (al pasar el ratón dicen el nombre de cada pieza)
 ├── js/escena.js          la Tierra y el CubeSat de la portada
 ├── js/guia.js            la pista de cobre con el siguelíneas que baja por los márgenes de la portada al hacer scroll
 ├── js/carrera.js         el recorrido del velocista en robots.html
 ├── js/kits.js            ★ datos de los kits de la tienda (piezas, ficha, tutorial) ★
 ├── js/tienda.js          fichas y filtros de la tienda
 ├── js/fisica.js          laboratorios de fisica.html (Tsiolkovski, BATES, vuelo, órbita, enlace, PID)
-├── js/visor-proyecto.js  visores 3D de las páginas de proyecto (girar, abrir por piezas, cambiar opciones)
+├── js/visor-proyecto.js  visores 3D de las páginas de proyecto (girar y cambiar opciones)
 ├── js/torque-demo.js     carga la demo de TORQUE dentro de su página al pulsar «Jugar» (en el móvil la abre a pantalla completa)
 ├── js/vendor/three.min.js  librería 3D (three.js r128)
 ├── css/estilos.css       colores y diseño (variables al principio)

@@ -218,14 +218,13 @@
     <div class="dentro">
       <div class="cabecera-seccion">
         <div><p class="antetitulo rv">Modelo 3D</p><h2 class="titulo-l ancha rv" style="--i:1">Así es un cohete por dentro</h2></div>
-        <p class="lead rv" style="--i:2">Arrástralo para girarlo, ábrelo por piezas y cambia el tipo de motor. Es una ilustración para explicar las partes de un cohete de competición, no nuestro diseño: el de verdad saldrá de las simulaciones.</p>
+        <p class="lead rv" style="--i:2">Arrástralo para girarlo, pasa el ratón por cada pieza para ver su nombre y cambia el tipo de motor. Es una ilustración para explicar las partes de un cohete de competición, no nuestro diseño: el de verdad saldrá de las simulaciones.</p>
       </div>
       <div class="visor-modelo rv escala" data-modelo="cohete" data-opciones='{"motor":"solido","horizontal":true}' data-visor='{"distancia":6,"rotX":0.25,"rotY":-0.35,"camY":0.3,"auto":false}'>
         <canvas aria-label="Modelo 3D de un cohete de competición"></canvas>
         <div class="etiquetas" aria-hidden="true"></div>
         <span class="marca-agua">Ilustración · no es el diseño final</span>
         <div class="controles">
-          <label>Abrir por piezas <input type="range" min="0" max="1" step="0.01" value="0" data-despiece></label>
           <span><span class="selector-titulo">Motor</span>
             <span class="selector" data-campo="motor">
               <button type="button" data-valor="solido" aria-pressed="true" data-nota="Sólido: el propulsante va en granos dentro de una carcasa.">Sólido</button>

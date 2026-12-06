@@ -1,7 +1,7 @@
 /* Monta los modelos 3D propios (js/modelos.js) en las páginas de proyecto.
    <div class="visor-modelo" data-modelo="cohete" data-visor='{"distancia":11}'>
      <canvas></canvas> <div class="etiquetas"></div>
-     <input type="range" data-despiece>               -> abre el modelo por piezas
+     <input type="range" data-despiece>               -> abriría el modelo por piezas (la web ya no lo usa)
      <div class="selector" data-campo="motor"> <button data-valor="solido">…  -> cambia una opción y rehace el modelo
    </div>
    Los modelos son ilustraciones, no el diseño final. */

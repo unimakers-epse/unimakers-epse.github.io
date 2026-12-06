@@ -787,9 +787,6 @@ h1, h2, h3, h4 { margin: 0 0 .45em; line-height: 1.05; text-wrap: balance; font-
 .fk-marco { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); height: 100%; position: relative; }
 .fk-visor { position: relative; background: radial-gradient(ellipse at 50% 45%, #232a3a, #0b0d12 75%); background-size: contain; background-repeat: no-repeat; background-position: center; border-right: 1px solid var(--linea); }
 .fk-visor canvas { width: 100%; height: 100%; display: block; cursor: grab; }
-.fk-controles { position: absolute; left: 1.2rem; bottom: 1.1rem; font-size: .85rem; color: var(--tinta-2); }
-.fk-controles label { display: flex; gap: .6rem; align-items: center; }
-.fk-controles input { accent-color: var(--naranja); width: 150px; }
 .fk-visor .marca-agua { position: absolute; right: 1rem; top: 1rem; font-size: .72rem; color: var(--tinta-3); }
 .fk-texto { overflow-y: auto; padding: 2.4rem 2.4rem 2rem; scrollbar-width: thin; }
 .fk-nivel { margin: 0; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--naranja); }
