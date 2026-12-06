@@ -32,11 +32,11 @@ web-club/
 ├── js/visor-proyecto.js  visores 3D de las páginas de proyecto (girar, abrir por piezas, cambiar opciones)
 ├── js/vendor/three.min.js  librería 3D (three.js r128)
 ├── css/estilos.css       colores y diseño (variables al principio)
-├── img/modelos/          imágenes de los modelos 3D (se generan con herramientas/render.html)
-├── img/kits/             imágenes de los kits de la tienda
+├── img/modelos/          imágenes de los modelos 3D en WebP (se generan con herramientas/render.html)
+├── img/kits/             imágenes de los kits de la tienda (WebP, mismo método)
 ├── img/torque/           capturas de TORQUE, el juego del club (próximamente en Steam)
 ├── img/tierra/           texturas de la Tierra: NASA Blue Marble (dominio público), luces de ciudades a partir de GeoNames (CC BY 4.0) y nubes generadas por ordenador
-└── herramientas/render.html  herramienta interna para regenerar las imágenes de img/modelos
+└── herramientas/render.html  herramienta interna para regenerar las imágenes de img/modelos, img/kits y la vista cenital del velocista
 ```
 
 Los modelos 3D son **ilustraciones** para explicar cómo es un cohete, un CubeSat o un minisumo. En la web se dice siempre que no son el diseño final. Los robots de la arena 3D también son ilustraciones: se montan con las medidas del simulador (arma, alcance, blindaje y ruedas que elijas en el taller), no copian ningún robot real.

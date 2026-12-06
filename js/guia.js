@@ -1,7 +1,7 @@
 /* Guía de fondo: un siguelíneas recorre una pista de cobre que baja por los
    márgenes de la página mientras haces scroll. Solo pasa por los márgenes y por
    los huecos entre secciones, nunca por encima del texto. Solo en pantallas anchas.
-   Usa el render del modelo 3D visto desde arriba (img/velocista-arriba.png). */
+   Usa el render del modelo 3D visto desde arriba (img/velocista-arriba.webp). */
 {
   const raizSVG = "http://www.w3.org/2000/svg";
   const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -12,7 +12,7 @@
     svg.classList.add("guia");
     svg.setAttribute("aria-hidden", "true");
     svg.innerHTML = `<path class="guia-fondo"/><path class="guia-cobre"/><path class="guia-hecha"/>
-      <g class="guia-robot"><g class="guia-escala"><ellipse class="guia-luz" cx="0" cy="-72" rx="200" ry="30"/><image href="${raiz}img/velocista-arriba.png" x="-244" y="-130" width="488" height="500"/></g></g>`;
+      <g class="guia-robot"><g class="guia-escala"><ellipse class="guia-luz" cx="0" cy="-72" rx="200" ry="30"/><image href="${raiz}img/velocista-arriba.webp" x="-244" y="-130" width="488" height="500"/></g></g>`;
     document.body.appendChild(svg);
     const [fondo, cobre, hecha] = svg.querySelectorAll("path");
     const robot = svg.querySelector(".guia-robot"), escala = svg.querySelector(".guia-escala");

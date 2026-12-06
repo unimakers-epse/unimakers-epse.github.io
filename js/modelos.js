@@ -1132,7 +1132,7 @@
     parte(g, ch, "Chasis de TPU", new T.Vector3(0, 0, 0));
     const ru = new T.Group(); [-1, 1].forEach((sx) => { const r = ruedaGoma(.17, .12, spinner ? NAR : 0x1d1f24); r.position.set(sx * .47, .17, .2); ru.add(r); });
     parte(g, ru, "Ruedas de TPU", new T.Vector3(.5, 0, 0));
-    const mal = placa(.2, .26, matPlaca(61, "#14161a")); mal.position.set(-.12, .32, .1); const ant = cable([[-.2, .33, .2], [-.25, .45, .3], [-.3, .5, .4]], 0x111111, .004); mal.add(ant);
+    const mal = placa(.2, .26, matPlaca(61, "#14161a")); mal.position.set(-.12, .32, .1); const ant = cable([[-.085, .012, .11], [-.1, .08, .14], [-.14, .15, .19]], 0x111111, .004); mal.add(ant); // antena del receptor, saliendo de la placa
     parte(g, mal, "Malenki Nano (receptor y variadores)", new T.Vector3(0, .5, 0));
     if (spinner) {
       const arma = new T.Group(); const mot = cil(.14, .12, 0x2a2d33, { metalness: .8, roughness: .3 }, 36); mot.position.y = .38; arma.add(mot);

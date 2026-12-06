@@ -2,13 +2,16 @@
 <html lang="es"><head><meta charset="utf-8"><title>Render de modelos</title>
 <style>html,body{margin:0;background:transparent}canvas{width:100vw;height:100vh;display:block}</style></head>
 <body><canvas id="c"></canvas>
-<!-- Herramienta interna: genera las imágenes img/render-*.png. Uso: render.html?m=cohete&d=0 -->
+<!-- Herramienta interna: genera las imágenes fijas de img/kits, img/modelos e img/velocista-arriba (se recortan y se guardan en WebP). Uso: render.html?m=cohete&d=0 (opciones: arriba, dist, zoom, tono, borde, se, suelo) -->
 <script src="../js/vendor/three.min.js"></script><script src="../js/modelos.js"></script>
 <script>
 const q=new URLSearchParams(location.search), m=q.get('m')||'cubesat';
 const op={cohete:{distancia:11,rotX:.12,rotY:+(q.get('rotY')||-1.15),camY:.3,alabeo:+(q.get('alabeo')||0)},cubesat:{distancia:5,rotX:.35,rotY:.7},robot:{distancia:4.2,rotX:.45,rotY:.75},globo:{distancia:7,rotX:.1,mirarY:.3},protoboard:{distancia:7.5,rotX:.6,rotY:.35},velocista:{distancia:3.6,rotX:.55,rotY:-.6},cubesat2:{distancia:6,rotX:.35,rotY:.7},avionica:{distancia:3,rotX:.6,rotY:.7},cansat:{distancia:4,rotX:.25,rotY:.6},estacion:{distancia:5,rotX:.2,rotY:.6},micromouse:{distancia:2.6,rotX:.4,rotY:2.5},minisumo:{distancia:3,rotX:.4,rotY:2.6},antweight:{distancia:3,rotX:.4,rotY:2.5},spinner:{distancia:3,rotX:.45,rotY:2.5}}[m]||{};
+if(!q.has('suelo'))op.suelo=false; if(q.has('borde'))op.borde=+q.get('borde'); // las imágenes fijas flotan en la web: la sombra la pone el CSS
 if(q.has('arriba')){op.rotX=Math.PI/2;op.rotY=0;op.camY=0;op.fov=18;op.distancia=+(q.get('dist')||7);op.borde=0;}
-const v=UM3D.visor(document.getElementById('c'),{...op,auto:false,captura:true,sinEntorno:q.has('se'),hover:false});
+const v=UM3D.visor(document.getElementById('c'),{...op,auto:false,captura:true,sinEntorno:q.has('se'),tono:q.get('tono')||undefined,hover:false});
+// el encuadre automático del visor es justo: un poco más lejos para que no se corte nada al girar (luego se recorta)
+v.camara.zoom=+(q.get('zoom')||.75); v.camara.updateProjectionMatrix();
 const mod = m==='cohete'?UM3D.cohete({motor:q.get('motor')||'solido'}): m==='cubesat2'?UM3D.cubesat({u:2}): UM3D[m]();
 v.poner(mod); v.despiece=+(q.get('d')||0);
 </script></body></html>

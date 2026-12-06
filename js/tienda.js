@@ -6,7 +6,7 @@
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     rejilla.innerHTML = KITS.map((k, i) => `
       <button type="button" class="tarjeta-kit rv" style="--i:${i % 3}" data-i="${i}" data-nivel="${k.nivel}">
-        <span class="tk-escena"><img src="img/kits/${k.id}.png" alt="" loading="lazy"></span>
+        <span class="tk-escena"><img src="img/kits/${k.id}.webp" alt="" loading="lazy"></span>
         <span class="tk-nivel">${k.nivel}</span>
         <span class="tk-nombre">${esc(k.nombre)}</span>
         <span class="tk-intro">${esc(k.intro)}</span>
@@ -46,7 +46,7 @@
         if (!visor) visor = UM3D.visor(lienzo, { interactivo: true, distancia: 1, rotX: .45, rotY: 2.4, velocidad: .25 });
         visor.poner(UM3D[k.modelo]()); rango.value = 0; visor.despiece = 0;
         caja.style.backgroundImage = "";
-      } else { caja.classList.add("sin-3d"); caja.style.backgroundImage = `url(img/kits/${k.id}.png)`; }
+      } else { caja.classList.add("sin-3d"); caja.style.backgroundImage = `url(img/kits/${k.id}.webp)`; }
       if (!dlg.open) dlg.showModal();
     };
     rango.addEventListener("input", () => { if (visor) visor.despiece = +rango.value; });
