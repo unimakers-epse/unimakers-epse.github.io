@@ -319,6 +319,8 @@
   };
   const malla = (geo, mat) => { const m = new T.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; return m; };
   /* parte con dirección de despiece y etiqueta */
+  /* nombre que se ve en la etiqueta: en las páginas en inglés, js/modelos-en.js trae la traducción */
+  const nom = (n) => (typeof UM3D_EN !== "undefined" && UM3D_EN[n]) || n;
   const parte = (grupo, obj, nombre, dir) => { obj.userData = { nombre, dir: dir || new T.Vector3(), base: obj.position.clone() }; grupo.add(obj); grupo.partes.push(obj); return obj; };
 
   /* ================= CUBESAT =================
@@ -750,11 +752,11 @@
     const env = malla(new T.LatheGeometry(pts.reverse(), 64), new T.MeshStandardMaterial({ color: C(0xe9ecf1), metalness: .9, roughness: .22 }));
     env.position.y = 1.2; parte(g, env, "Globo de lámina", new T.Vector3(0, .6, 0));
     const hilo = malla(cilGeo(.004, .004, 1.4, 6), M.blanco()); hilo.position.y = -.05; g.add(hilo);
-    const tr = new T.Group();
-    const pc = malla(cajaGeo(.18, .02, .12), M.pcb()); tr.add(pc);
-    const sol = malla(cajaGeo(.22, .01, .16), new T.MeshStandardMaterial({ map: texPanel(2), metalness: .6, roughness: .25 })); sol.position.y = .03; tr.add(sol);
-    for (const s of [-1, 1]) { const a = malla(cilGeo(.003, .003, 1.6, 6), M.naranja()); a.rotation.z = s * 1.2; a.position.set(s * .72, -.3, 0); tr.add(a); }
-    tr.position.y = -.78; parte(g, tr, "Rastreador solar y antena", new T.Vector3(0, -.5, 0));
+    const rastreador = new T.Group();
+    const pc = malla(cajaGeo(.18, .02, .12), M.pcb()); rastreador.add(pc);
+    const sol = malla(cajaGeo(.22, .01, .16), new T.MeshStandardMaterial({ map: texPanel(2), metalness: .6, roughness: .25 })); sol.position.y = .03; rastreador.add(sol);
+    for (const s of [-1, 1]) { const a = malla(cilGeo(.003, .003, 1.6, 6), M.naranja()); a.rotation.z = s * 1.2; a.position.set(s * .72, -.3, 0); rastreador.add(a); }
+    rastreador.position.y = -.78; parte(g, rastreador, "Rastreador solar y antena", new T.Vector3(0, -.5, 0));
     g.userData.suelo = false;
     return g;
   }
@@ -1250,7 +1252,7 @@
       m.partes.forEach((p) => { p.userData.conEtiqueta = !!p.userData.nombre && !p.userData.sinEtiqueta && !vistos.has(p.userData.nombre); if (p.userData.nombre) vistos.add(p.userData.nombre); });
       m.updateMatrixWorld(true);
       m.partes.forEach((p) => { const c = new T.Box3().setFromObject(p).getCenter(new T.Vector3()); p.userData.centro = p.worldToLocal(c); });
-      if (etiquetas) etiquetas.innerHTML = m.partes.filter((p) => p.userData.conEtiqueta).map((p, i) => `<span data-i="${i}">${p.userData.nombre}</span>`).join("");
+      if (etiquetas) etiquetas.innerHTML = m.partes.filter((p) => p.userData.conEtiqueta).map((p, i) => `<span data-i="${i}">${nom(p.userData.nombre)}</span>`).join("");
     };
     const ajustar = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); ajustarDist(); };
     new ResizeObserver(ajustar).observe(canvas); ajustar();
@@ -1279,7 +1281,7 @@
         let p = hit && hit.object; while (p && !modelo.partes.includes(p)) p = p.parent;
         if (p && !p.userData.nombre) p = null;
         if (p !== resaltada) { marcar(resaltada, false); resaltada = p; marcar(p, true); }
-        rotulo.textContent = p ? p.userData.nombre : "";
+        rotulo.textContent = p ? nom(p.userData.nombre) : "";
         rotulo.style.opacity = p ? 1 : 0;
         rotulo.style.transform = `translate(${e.clientX - r.left + 14}px, ${e.clientY - r.top - 10}px)`;
       });

@@ -3,15 +3,17 @@
   const rejilla = document.getElementById("rejilla-kits");
   const dlg = document.getElementById("ficha-kit");
   if (rejilla && typeof KITS !== "undefined") {
+    const raiz = document.body.dataset.raiz || "";
+    const nivel = (n) => (typeof NIVEL_EN !== "undefined" && document.documentElement.lang === "en" ? NIVEL_EN[n] || n : n);
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     rejilla.innerHTML = KITS.map((k, i) => `
       <button type="button" class="tarjeta-kit rv" style="--i:${i % 3}" data-i="${i}" data-nivel="${k.nivel}">
-        <span class="tk-escena"><img src="img/kits/${k.id}.webp" alt="" loading="lazy"></span>
-        <span class="tk-nivel">${k.nivel}</span>
+        <span class="tk-escena"><img src="${raiz}img/kits/${k.id}.webp" alt="" loading="lazy"></span>
+        <span class="tk-nivel">${nivel(k.nivel)}</span>
         <span class="tk-nombre">${esc(k.nombre)}</span>
         <span class="tk-intro">${esc(k.intro)}</span>
         <span class="tk-datos">${k.specs.slice(0, 3).map(([a, b]) => `<span><b>${esc(a)}</b>${esc(b)}</span>`).join("")}</span>
-        <span class="tk-ver">Ver qué lleva <i>${k.caja.length} piezas</i></span>
+        <span class="tk-ver">${tr("Ver qué lleva", "See what's inside")} <i>${k.caja.length} ${tr("piezas", "parts")}</i></span>
       </button>`).join("");
     // las tarjetas se crean después de que comun.js prepare las animaciones
     requestAnimationFrame(() => rejilla.querySelectorAll(".rv").forEach((e) => e.classList.add("in")));
@@ -28,17 +30,17 @@
     const abrir = (i) => {
       actual = (i + KITS.length) % KITS.length;
       const k = KITS[actual];
-      $(".fk-nivel").textContent = "Kit · " + k.nivel;
+      $(".fk-nivel").textContent = "Kit · " + nivel(k.nivel);
       $("#fk-nombre").textContent = k.nombre;
       $(".fk-intro").textContent = k.intro;
       lista($(".fk-caja"), k.caja.map(([n, u]) => `<span class="ud">${u > 1 ? "×" + u : "×1"}</span>${esc(n)}`));
       $(".fk-specs").innerHTML = k.specs.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
       lista($(".fk-aprende"), k.aprende.map(esc));
-      $(".fk-energia").textContent = k.energia || "Sin consumos especiales.";
+      $(".fk-energia").textContent = k.energia || tr("Sin consumos especiales.", "No special power needs.");
       $(".fk-herr").textContent = k.herramientas;
       $(".fk-seg").textContent = k.seguridad;
       lista($(".fk-amp"), k.ampliaciones.map(esc));
-      $(".fk-tut").innerHTML = `<strong>Tutorial:</strong> ${esc(k.tutorial)}. La caja trae una guía impresa con un código QR al tutorial y al código de ejemplo.`;
+      $(".fk-tut").innerHTML = `<strong>Tutorial:</strong> ${esc(k.tutorial)}. ${tr("La caja trae una guía impresa con un código QR al tutorial y al código de ejemplo.", "The box includes a printed guide with a QR code to the tutorial and the example code.")}`;
       $(".fk-texto").scrollTop = 0;
       let webgl = false; try { webgl = !!window.THREE && !!document.createElement("canvas").getContext("webgl"); } catch (e) {}
       const caja = $(".fk-visor");
@@ -46,7 +48,7 @@
         if (!visor) visor = UM3D.visor(lienzo, { interactivo: true, distancia: 1, rotX: .45, rotY: 2.4, velocidad: .25 });
         visor.poner(UM3D[k.modelo]()); rango.value = 0; visor.despiece = 0;
         caja.style.backgroundImage = "";
-      } else { caja.classList.add("sin-3d"); caja.style.backgroundImage = `url(img/kits/${k.id}.webp)`; }
+      } else { caja.classList.add("sin-3d"); caja.style.backgroundImage = `url(${raiz}img/kits/${k.id}.webp)`; }
       if (!dlg.open) dlg.showModal();
     };
     rango.addEventListener("input", () => { if (visor) visor.despiece = +rango.value; });

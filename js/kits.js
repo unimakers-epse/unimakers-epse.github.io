@@ -225,7 +225,7 @@ const KITS = [
    "Controlar motores con PWM y puente H",
    "Diseñar una PCB sencilla y fabricarla"
   ],
-  "energia": "Cada N20 consume ≈ 70 mA en marcha y hasta 1,5 A bloqueado. El TB6612 admite 1,2 A continuos por canal (3,2 A de pico): suficiente si el robot no se atasca. 450 mAh dan unos 25 minutos de pruebas. Herramientas necesarias Soldador, estaño, destornillador pequeño.",
+  "energia": "Cada N20 consume ≈ 70 mA en marcha y hasta 1,5 A bloqueado. El TB6612 admite 1,2 A continuos por canal (3,2 A de pico): suficiente si el robot no se atasca. 450 mAh dan unos 25 minutos de pruebas.",
   "herramientas": "Soldador, estaño, destornillador pequeño.",
   "caja": [
    [
@@ -324,7 +324,7 @@ const KITS = [
    "Controlar servos con precisión",
    "Servir una página web desde el ESP32"
   ],
-  "energia": "Cada MG996R pide hasta 1,5 A en arranque: por eso la fuente es de 3 A y los servos se alimentan directos de ella, no del regulador del ESP32. El ESP32 y la radio consumen ≈ 150 mA. Herramientas necesarias Soldador, sierra para el listón, taladro.",
+  "energia": "Cada MG996R pide hasta 1,5 A en arranque: por eso la fuente es de 3 A y los servos se alimentan directos de ella, no del regulador del ESP32. El ESP32 y la radio consumen ≈ 150 mA.",
   "herramientas": "Soldador, sierra para el listón, taladro.",
   "caja": [
    [
@@ -419,7 +419,7 @@ const KITS = [
    "Formatear telemetría compacta (paquetes binarios con CRC)",
    "Trabajar como un equipo de misión espacial"
   ],
-  "energia": "Consumo medio ≈ 180 mA (ESP32 80 mA con Wi-Fi apagado, GPS 45 mA, LoRa 40 mA medios). Con 1000 mAh dan ≈ 4–5 h: de sobra para la espera y el vuelo. Herramientas necesarias Soldador, estaño, impresora 3D (estructura).",
+  "energia": "Consumo medio ≈ 180 mA (ESP32 80 mA con Wi-Fi apagado, GPS 45 mA, LoRa 40 mA medios). Con 1000 mAh dan ≈ 4–5 h: de sobra para la espera y el vuelo.",
   "herramientas": "Soldador, estaño, impresora 3D (estructura).",
   "caja": [
    [
@@ -522,7 +522,7 @@ const KITS = [
    "Varios sensores I2C con la misma dirección (XSHUT)",
    "Estrategia de exploración y carrera rápida"
   ],
-  "energia": "Los VL53L0X consumen ≈ 20 mA cada uno al medir; el ESP32 ≈ 80 mA; los motores 100–300 mA en marcha. Total ≈ 0,5 A medios: 30 minutos de exploración por carga. Herramientas necesarias Soldador, estaño, destornillador pequeño.",
+  "energia": "Los VL53L0X consumen ≈ 20 mA cada uno al medir; el ESP32 ≈ 80 mA; los motores 100–300 mA en marcha. Total ≈ 0,5 A medios: 30 minutos de exploración por carga.",
   "herramientas": "Soldador, estaño, destornillador pequeño.",
   "caja": [
    [
@@ -621,7 +621,7 @@ const KITS = [
    "Cumplir un reglamento: medidas, peso y arranque",
    "Estrategias de salida y su elección antes del combate"
   ],
-  "energia": "En empuje frente al rival los motores se acercan al bloqueo (≈ 1,5 A cada uno). El TB6612 aguanta 3,2 A de pico, pero se calienta: los combates duran 3 minutos y el driver lleva una pequeña zona de cobre de disipación. Herramientas necesarias Soldador, estaño, lima para la cuchilla.",
+  "energia": "En empuje frente al rival los motores se acercan al bloqueo (≈ 1,5 A cada uno). El TB6612 aguanta 3,2 A de pico, pero se calienta: los combates duran 3 minutos y el driver lleva una pequeña zona de cobre de disipación.",
   "herramientas": "Soldador, estaño, lima para la cuchilla.",
   "caja": [
    [
@@ -732,7 +732,7 @@ const KITS = [
    "Mantenimiento entre combates",
    "Normas de seguridad en la arena"
   ],
-  "energia": "Tres N20 de 1000 rpm pueden pedir 4 A bloqueados entre todos: la Malenki Nano admite ≈ 1,5 A por canal. Una LiPo de 180 mAh da para unos tres combates de 3 minutos. Herramientas necesarias Soldador, estaño, impresora 3D con TPU.",
+  "energia": "Tres N20 de 1000 rpm pueden pedir 4 A bloqueados entre todos: la Malenki Nano admite ≈ 1,5 A por canal. Una LiPo de 180 mAh da para unos tres combates de 3 minutos.",
   "herramientas": "Soldador, estaño, impresora 3D con TPU.",
   "caja": [
    [
@@ -819,7 +819,7 @@ const KITS = [
    "Efecto giroscópico al girar el robot",
    "Seguridad con energías peligrosas"
   ],
-  "energia": "El brushless pide 6–10 A al acelerar el arma: el ESC de 12 A y la LiPo de 300 mAh (≥ 30C) lo cubren. La tracción y el arma juntas dejan unos dos combates por carga. Herramientas necesarias Soldador, estaño, impresora 3D con TPU, llave para el arma.",
+  "energia": "El brushless pide 6–10 A al acelerar el arma: el ESC de 12 A y la LiPo de 300 mAh (≥ 30C) lo cubren. La tracción y el arma juntas dejan unos dos combates por carga.",
   "herramientas": "Soldador, estaño, impresora 3D con TPU, llave para el arma.",
   "caja": [
    [

@@ -1,7 +1,7 @@
 /* Simuladores de la página «Para los más curiosos».
    Todos son modelos sencillos y honestos: sirven para entender la física, no para diseñar. */
 {
-  const fmt = (x, d = 0) => x.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmt = (x, d = 0) => x.toLocaleString(tr("es-ES", "en-GB"), { minimumFractionDigits: d, maximumFractionDigits: d });
   const SVG = "http://www.w3.org/2000/svg";
   const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -28,8 +28,8 @@
     const mp = Math.min(x.mp, x.m0 - 1);
     const dv = x.isp * 9.80665 * Math.log(x.m0 / (x.m0 - mp));
     r("dv").textContent = fmt(dv) + " m/s";
-    r("nota").textContent = dv < 1000 ? `Sin aire ni gravedad. La gravedad y la resistencia se comen buena parte en un cohete real.`
-      : dv < 7800 ? `Son ${fmt(dv / 7800 * 100)} % de los 7,8 km/s de una órbita baja.` : `¡Suficiente para una órbita baja, si no hubiera aire ni gravedad!`;
+    r("nota").textContent = dv < 1000 ? tr("Sin aire ni gravedad. La gravedad y la resistencia se comen buena parte en un cohete real.", "Without air or gravity. In a real rocket, gravity and drag eat a good part of it.")
+      : dv < 7800 ? tr(`Son ${fmt(dv / 7800 * 100)} % de los 7,8 km/s de una órbita baja.`, `That is ${fmt(dv / 7800 * 100)} % of the 7.8 km/s of a low orbit.`) : tr("¡Suficiente para una órbita baja, si no hubiera aire ni gravedad!", "Enough for a low orbit, if there were no air or gravity!");
   });
 
   /* Clases de impulso */
@@ -50,10 +50,10 @@
     linea(g, [[20, 105], [310, 105]], "g-eje");
     linea(g, pts.map(([w, a]) => [X(w), Y(a)]), "g-curva");
     const wa = web * x.x / 100; const c = document.createElementNS(SVG, "circle"); c.setAttribute("cx", X(wa)); c.setAttribute("cy", Y(area(Math.min(wa, web - 1e-6)))); c.setAttribute("r", 5); c.setAttribute("class", "g-punto"); g.appendChild(c);
-    texto(g, 20, 118, "inicio", "g-txt"); texto(g, 310, 118, "fin", "g-txt", "end"); texto(g, 24, 14, "superficie que arde", "g-txt");
+    texto(g, 20, 118, tr("inicio", "start"), "g-txt"); texto(g, 310, 118, tr("fin", "end"), "g-txt", "end"); texto(g, 24, 14, tr("superficie que arde", "burning surface"), "g-txt");
     const a0 = pts[0][1], a1 = pts[pts.length - 2][1], amid = pts[30][1];
     const rel = (Math.max(a0, a1, amid) - Math.min(a0, a1, amid)) / amax;
-    r("tipo").textContent = rel < .17 ? "Casi neutra" : a1 > a0 ? "Progresiva" : "Regresiva";
+    r("tipo").textContent = rel < .17 ? tr("Casi neutra", "Almost neutral") : a1 > a0 ? tr("Progresiva", "Progressive") : tr("Regresiva", "Regressive");
     // dibujo del grano en sección (corte longitudinal)
     const s = caja.querySelector(".bates-dibujo"); const esc = 140 / Math.max(L0, 120), cx = 160, cy = 85, R = D / 2 * 1.4;
     const L = (L0 - 2 * wa) * esc, rin = (d0 / 2 + wa) * 1.4, Lt = L0 * esc;
@@ -61,8 +61,8 @@
       <rect x="${cx - Lt / 2}" y="${cy - R}" width="${Lt}" height="${2 * R}" class="b-hueco"/>
       ${L > 0 && rin < R ? `<rect x="${cx - L / 2}" y="${cy - R}" width="${L}" height="${R - rin}" class="b-grano"/><rect x="${cx - L / 2}" y="${cy + rin}" width="${L}" height="${R - rin}" class="b-grano"/>
       <rect x="${cx - L / 2}" y="${cy - R}" width="${L}" height="${R - rin}" class="b-llama-borde"/><rect x="${cx - L / 2}" y="${cy + rin}" width="${L}" height="${R - rin}" class="b-llama-borde"/>` : ""}
-      <text x="${cx}" y="${cy + 4}" text-anchor="middle" class="g-txt">canal</text>
-      <text x="${cx}" y="186" text-anchor="middle" class="g-txt">corte del grano · arde por dentro y por las caras</text>`;
+      <text x="${cx}" y="${cy + 4}" text-anchor="middle" class="g-txt">${tr("canal", "core")}</text>
+      <text x="${cx}" y="186" text-anchor="middle" class="g-txt">${tr("corte del grano · arde por dentro y por las caras", "grain cross-section · burns inside and on both ends")}</text>`;
   });
 
   /* 05 · Vuelo vertical */
@@ -70,7 +70,7 @@
     const mp = Math.min(x.mp, x.m * .6), A = Math.PI * (x.D / 2000) ** 2, Cd = .5, g0 = 9.80665;
     let t = 0, h = 0, v = 0, m = x.m, vmax = 0, tb = x.tb, hb = 0, pts = [[0, 0]], quemado = false;
     const dt = .02, mdot = mp / tb;
-    if (x.F <= x.m * g0) { r("apogeo").textContent = "No despega"; r("nota").textContent = `El empuje (${fmt(x.F)} N) no supera el peso (${fmt(x.m * g0)} N).`; caja.querySelector('[data-g="vuelo"]').innerHTML = ""; return; }
+    if (x.F <= x.m * g0) { r("apogeo").textContent = tr("No despega", "No lift-off"); r("nota").textContent = tr(`El empuje (${fmt(x.F)} N) no supera el peso (${fmt(x.m * g0)} N).`, `The thrust (${fmt(x.F)} N) doesn't exceed the weight (${fmt(x.m * g0)} N).`); caja.querySelector('[data-g="vuelo"]').innerHTML = ""; return; }
     while (t < 300) {
       const rho = 1.225 * Math.exp(-h / 8500);
       const F = t < tb ? x.F : 0;
@@ -83,7 +83,7 @@
     }
     const imp = x.F * tb, letra = "ABCDEFGHIJKLMNOP"[Math.max(0, Math.ceil(Math.log2(imp / 2.5)))];
     r("apogeo").textContent = fmt(h) + " m";
-    r("nota").textContent = `Llega en ${fmt(t, 1)} s. Velocidad máxima ${fmt(vmax)} m/s (Mach ${fmt(vmax / 340, 2)}). Impulso total ${fmt(imp)} N·s, clase ${letra}${imp > 40960 ? ": por encima del límite de EuRoC" : ""}.`;
+    r("nota").textContent = tr(`Llega en ${fmt(t, 1)} s. Velocidad máxima ${fmt(vmax)} m/s (Mach ${fmt(vmax / 340, 2)}). Impulso total ${fmt(imp)} N·s, clase ${letra}${imp > 40960 ? ": por encima del límite de EuRoC" : ""}.`, `Reaches it in ${fmt(t, 1)} s. Top speed ${fmt(vmax)} m/s (Mach ${fmt(vmax / 340, 2)}). Total impulse ${fmt(imp)} N·s, class ${letra}${imp > 40960 ? ": above the EuRoC limit" : ""}.`);
     const g = caja.querySelector('[data-g="vuelo"]'); g.innerHTML = "";
     const hmax = Math.max(3300, h * 1.1), X = (tt) => 30 + tt / t * 280, Y = (hh) => 135 - hh / hmax * 120;
     linea(g, [[30, 135], [310, 135]], "g-eje"); linea(g, [[30, 15], [30, 135]], "g-eje");
@@ -91,7 +91,7 @@
     linea(g, pts.map(([tt, hh]) => [X(tt), Y(hh)]), "g-curva");
     const fin = document.createElementNS(SVG, "circle"); fin.setAttribute("cx", X(tb)); fin.setAttribute("cy", Y(hb)); fin.setAttribute("r", 4); fin.setAttribute("class", "g-punto2"); g.appendChild(fin);
     const ap = document.createElementNS(SVG, "circle"); ap.setAttribute("cx", X(t)); ap.setAttribute("cy", Y(h)); ap.setAttribute("r", 5); ap.setAttribute("class", "g-punto"); g.appendChild(ap);
-    texto(g, X(tb) + 6, Y(hb) + 4, "fin del motor"); texto(g, X(t) - 6, Y(h) - 8, "apogeo", "g-txt", "end");
+    texto(g, X(tb) + 6, Y(hb) + 4, tr("fin del motor", "burnout")); texto(g, X(t) - 6, Y(h) - 8, tr("apogeo", "apogee"), "g-txt", "end");
     texto(g, 34, 148, "0 s"); texto(g, 310, 148, fmt(t) + " s", "g-txt", "end");
   });
 
@@ -100,7 +100,7 @@
     const mu = 398600.4418, Re = 6371, h = +caja.dataset.h || x.h, rr = Re + h;
     const v = Math.sqrt(mu / rr), T = 2 * Math.PI * Math.sqrt(rr ** 3 / mu);
     r("v").textContent = fmt(v, 2) + " km/s"; r("T").textContent = T < 7200 ? fmt(T / 60, 1) + " min" : fmt(T / 3600, 1) + " h";
-    r("n").textContent = fmt(86400 / T, 1); r("ecl").textContent = fmt(Math.asin(Re / rr) / Math.PI * 100) + " % de la vuelta";
+    r("n").textContent = fmt(86400 / T, 1); r("ecl").textContent = fmt(Math.asin(Re / rr) / Math.PI * 100) + tr(" % de la vuelta", " % of the lap");
     caja._orb = { rr, T };
   });
   if (orb) {
@@ -129,9 +129,9 @@
       const sx = cx + Math.cos(ang) * ro, sy = cy + Math.sin(ang) * ro;
       const sombra = Math.cos(ang) > 0 && Math.abs(Math.sin(ang) * ro) < re;
       c.fillStyle = sombra ? "#6d7486" : "#fd7209"; c.beginPath(); c.arc(sx, sy, 7, 0, 7); c.fill();
-      c.fillStyle = "rgba(255,255,255,.55)"; c.font = "600 18px Archivo, sans-serif"; c.fillText("☀ Sol", 16, 30);
-      c.fillStyle = "rgba(255,255,255,.4)"; c.font = "500 15px Archivo, sans-serif"; c.fillText(sombra ? "en sombra" : "al sol", sx + 12, sy - 10);
-      c.fillText("a escala · 600 veces más rápido", 16, H - 16);
+      c.fillStyle = "rgba(255,255,255,.55)"; c.font = "600 18px Archivo, sans-serif"; c.fillText(tr("☀ Sol", "☀ Sun"), 16, 30);
+      c.fillStyle = "rgba(255,255,255,.4)"; c.font = "500 15px Archivo, sans-serif"; c.fillText(sombra ? tr("en sombra", "in shadow") : tr("al sol", "in sunlight"), sx + 12, sy - 10);
+      c.fillText(tr("a escala · 600 veces más rápido", "to scale · 600 times faster"), 16, H - 16);
     };
     requestAnimationFrame(dibujar);
   }
@@ -141,7 +141,7 @@
     const fspl = 20 * Math.log10(x.d) + 20 * Math.log10(x.f) + 32.44;
     const pr = x.pt + 0 + x.gr - fspl - 3, margen = pr - x.s;
     r("margen").textContent = (margen >= 0 ? "+" : "") + fmt(margen, 1) + " dB";
-    r("nota").textContent = `Pérdidas en el espacio: ${fmt(fspl, 1)} dB. Llegan ${fmt(pr, 1)} dBm. ` + (margen > 10 ? "Enlace cómodo." : margen > 3 ? "Enlace justo: se suele pedir al menos 3 dB." : margen >= 0 ? "Al límite: con cualquier pérdida extra se corta." : "No hay enlace.");
+    r("nota").textContent = tr(`Pérdidas en el espacio: ${fmt(fspl, 1)} dB. Llegan ${fmt(pr, 1)} dBm. `, `Free-space loss: ${fmt(fspl, 1)} dB. ${fmt(pr, 1)} dBm arrives. `) + (margen > 10 ? tr("Enlace cómodo.", "Comfortable link.") : margen > 3 ? tr("Enlace justo: se suele pedir al menos 3 dB.", "Tight link: at least 3 dB is usually required.") : margen >= 0 ? tr("Al límite: con cualquier pérdida extra se corta.", "On the edge: any extra loss cuts it.") : tr("No hay enlace.", "No link."));
     const pos = (v) => Math.max(0, Math.min(100, (v + 160) / 100 * 100));
     caja.querySelector(".enlace-relleno").style.width = pos(pr) + "%";
     caja.querySelector(".enlace-relleno").classList.toggle("mal", margen < 3);
@@ -211,11 +211,11 @@
       c.strokeStyle = "#2e3444"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, H - 60); c.lineTo(W, H - 60); c.stroke();
       c.strokeStyle = "#fd7209"; c.lineWidth = 2; c.beginPath();
       const ult200 = errores.slice(-300); ult200.forEach((e, i) => { const px = i / 300 * W, py = H - 60 - e * 50; i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke();
-      c.fillStyle = "#6d7486"; c.font = "600 14px Archivo, sans-serif"; c.fillText("error de la línea en la regleta", 12, H - 100);
-      if (st.fuera) { c.fillStyle = "rgba(7,8,11,.75)"; c.fillRect(0, H / 2 - 110, W, 70); c.fillStyle = "#fff"; c.font = "800 28px Archivo, sans-serif"; c.textAlign = "center"; c.fillText("¡Se ha salido de la línea!", W / 2, H / 2 - 66); c.textAlign = "start"; }
+      c.fillStyle = "#6d7486"; c.font = "600 14px Archivo, sans-serif"; c.fillText(tr("error de la línea en la regleta", "line error on the sensor strip"), 12, H - 100);
+      if (st.fuera) { c.fillStyle = "rgba(7,8,11,.75)"; c.fillRect(0, H / 2 - 110, W, 70); c.fillStyle = "#fff"; c.font = "800 28px Archivo, sans-serif"; c.textAlign = "center"; c.fillText(tr("¡Se ha salido de la línea!", "It left the line!"), W / 2, H / 2 - 66); c.textAlign = "start"; }
       const med = st.n ? st.esum / st.n : 0;
-      r("estado").textContent = st.fuera ? "Se sale" : st.y > 7.5 ? "Vuelta completa" : med < .09 ? "Sigue fino" : med < .16 ? "Sigue, algo nervioso" : "Oscila mucho";
-      r("nota").textContent = `Error medio ${fmt(med * 100)} % del ancho de la regleta. Recorrido ${fmt(st.y, 1)} m.`;
+      r("estado").textContent = st.fuera ? tr("Se sale", "Leaves the line") : st.y > 7.5 ? tr("Vuelta completa", "Full lap") : med < .09 ? tr("Sigue fino", "Tracks smoothly") : med < .16 ? tr("Sigue, algo nervioso", "Tracks, a bit jittery") : tr("Oscila mucho", "Oscillates a lot");
+      r("nota").textContent = tr(`Error medio ${fmt(med * 100)} % del ancho de la regleta. Recorrido ${fmt(st.y, 1)} m.`, `Average error ${fmt(med * 100)} % of the strip width. Distance ${fmt(st.y, 1)} m.`);
     };
     requestAnimationFrame(dibujar);
   }

@@ -39,7 +39,11 @@ web-club/
 ├── img/kits/             imágenes de los kits de la tienda (WebP, mismo método)
 ├── img/torque/           capturas de TORQUE hechas con el propio juego (portada, combate, robots, taller, demo y la imagen para compartir)
 ├── img/tierra/           texturas de la Tierra: NASA Blue Marble (dominio público), luces de ciudades a partir de GeoNames (CC BY 4.0) y nubes generadas por ordenador
-└── herramientas/render.html  herramienta interna para regenerar las imágenes de img/modelos, img/kits y la vista cenital del velocista
+├── herramientas/render.html  herramienta interna para regenerar las imágenes de img/modelos, img/kits y la vista cenital del velocista
+├── en/                   ★ versión en inglés (mismas páginas). Se GENERA con herramientas/ingles/generar.py: no se edita a mano ★
+├── herramientas/ingles/  generar.py y un diccionario .json por página (texto en español → texto en inglés)
+├── js/kits-en.js         textos en inglés de los kits (solo lo cargan las páginas en inglés)
+└── js/modelos-en.js      nombres en inglés de las piezas de los modelos 3D
 ```
 
 Los modelos 3D son **ilustraciones** para explicar cómo es un cohete, un CubeSat o un minisumo. En la web se dice siempre que no son el diseño final. Los robots de la arena 3D también son ilustraciones: se montan con las medidas del simulador (arma, alcance, blindaje y ruedas que elijas en el taller), no copian ningún robot real.
@@ -55,6 +59,7 @@ Los modelos 3D son **ilustraciones** para explicar cómo es un cohete, un CubeSa
 - **Kits:** `KITS` en `js/kits.js`. Cada kit tiene su modelo 3D en `js/modelos.js`.
 - **TORQUE:** la banda de la portada (`index.html#torque`) y su página `torque/index.html`. Cuando salga en Steam, cambiad «Próximamente» por el enlace a la tienda en los dos sitios.
 - **Demo de TORQUE:** en el proyecto del juego, `python3 build.py` genera `dist/demo/index.html`; copiadlo encima de `torque/demo/index.html` y subid el cambio. La demo guarda su progreso aparte del juego completo. Si añadís o quitáis robots, arenas o pistas de la demo (`DEMO_SET` en `src/01_core.js`), cambiad también los textos de `torque/index.html`.
+- **Versión en inglés:** cada vez que cambiéis un texto de una página en español, añadid su traducción en `herramientas/ingles/<página>.json` y ejecutad `python3 herramientas/ingles/generar.py` desde la raíz: rehace la carpeta `en/` y avisa de cada texto que falte por traducir. Los textos del menú, el pie y la tabla de fechas están en `js/comun.js` y `js/datos.js` (función `tr("español", "english")` y campo `en` de cada competición); los de los kits, en `js/kits-en.js`. El simulador de la arena y el juego TORQUE están solo en español.
 - **Guía de fondo:** recorre las `<section>` de la portada por los márgenes; solo aparece en pantallas anchas.
 
 ## Pendiente de decidir por el club
@@ -84,7 +89,7 @@ Resultado: `https://NOMBRE-DE-USUARIO.github.io/` o `https://NOMBRE-DE-USUARIO.g
    - Marcad **Public** (GitHub Pages gratis necesita repositorio público).
    - Pulsad **Create repository**.
 3. En el repositorio vacío, pulsad **uploading an existing file** (o *Add file → Upload files*).
-4. Arrastrad **el contenido** de la carpeta `web-club` (los `.html` y las carpetas `css`, `js`, `img`, `proyectos`, `simuladores` y `herramientas`), no la carpeta entera: `index.html` tiene que quedar en la raíz.
+4. Arrastrad **el contenido** de la carpeta `web-club` (los `.html` y las carpetas `css`, `js`, `img`, `proyectos`, `simuladores`, `torque`, `en` y `herramientas`), no la carpeta entera: `index.html` tiene que quedar en la raíz.
 5. Abajo, pulsad **Commit changes**.
 6. Id a **Settings → Pages**. En *Build and deployment*, *Source*: **Deploy from a branch**; *Branch*: **main** y carpeta **/ (root)**. Pulsad **Save**.
 7. Esperad uno o dos minutos y recargad esa página: arriba aparecerá *Your site is live at…* con la dirección.

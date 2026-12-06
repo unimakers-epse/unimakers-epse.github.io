@@ -4,6 +4,10 @@
 {
   const raiz = document.body.dataset.raiz || "";
   const pagina = document.body.dataset.pagina || "";
+  // Enlaces a páginas: en inglés van a la copia de en/. Imágenes y scripts siguen en la raíz.
+  const pag = raiz + (EN ? "en/" : "");
+  // La misma página en el otro idioma
+  const otroIdioma = (() => { const ruta = location.pathname.replace(/\/$/, "/index.html"); const m = ruta.match(/^(.*?)(\/en)?(\/(?:proyectos\/|torque\/)?[^/]*\.html)$/); if (!m) return null; return (m[2] ? m[1] : m[1] + "/en") + m[3]; })();
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const E = CLUB.enlaces;
   const contacto = E.correo ? "mailto:" + E.correo : E.instagram;
@@ -21,20 +25,21 @@
   const enlacesMenu = [
     ["euroc", "proyectos/euroc.html", "EuRoC"],
     ["fys", "proyectos/fys.html", "Fly Your Satellite!"],
-    ["robots", "proyectos/robots.html", "Robots"],
-    ["competiciones", "competiciones.html", "Competiciones"],
-    ["fisica", "fisica.html", "Para curiosos"],
+    ["robots", "proyectos/robots.html", tr("Robots", "Robots")],
+    ["competiciones", "competiciones.html", tr("Competiciones", "Competitions")],
+    ["fisica", "fisica.html", tr("Para curiosos", "For the curious")],
     ["torque", "torque/index.html", "TORQUE"],
-    ["patrocina", "patrocina.html", "Patrocina"],
+    ["patrocina", "patrocina.html", tr("Patrocina", "Sponsor us")],
   ];
   const cab = document.createElement("header");
   cab.className = "cabecera";
   cab.innerHTML = `
-    <a class="marca marca-logo" href="${raiz}index.html" aria-label="Uni-Makers EPSE, inicio"><img src="${raiz}img/logo.png" alt="Uni-Makers EPSE · UMH"></a>
-    <button class="menu-boton" aria-expanded="false" aria-controls="nav" aria-label="Menú"><span></span><span></span></button>
+    <a class="marca marca-logo" href="${pag}index.html" aria-label="${tr("Uni-Makers EPSE, inicio", "Uni-Makers EPSE, home")}"><img src="${raiz}img/logo.png" alt="Uni-Makers EPSE · UMH"></a>
+    <button class="menu-boton" aria-expanded="false" aria-controls="nav" aria-label="${tr("Menú", "Menu")}"><span></span><span></span></button>
     <nav class="nav" id="nav">
-      ${enlacesMenu.map(([id, href, txt]) => `<a href="${raiz}${href}"${id === pagina ? ' aria-current="page"' : ""}>${txt}</a>`).join("")}
-      <a class="boton" href="${esc(E.inscripcion)}" target="_blank" rel="noopener">Únete</a>
+      ${enlacesMenu.map(([id, href, txt]) => `<a href="${pag}${href}"${id === pagina ? ' aria-current="page"' : ""}>${txt}</a>`).join("")}
+      <a class="boton" href="${esc(E.inscripcion)}" target="_blank" rel="noopener">${tr("Únete", "Join us")}</a>
+      ${otroIdioma ? `<a class="idioma" href="${otroIdioma}" hreflang="${EN ? "es" : "en"}" lang="${EN ? "es" : "en"}" aria-label="${tr("Read in English", "Leer en español")}">${EN ? "ES" : "EN"}</a>` : ""}
     </nav>`;
   document.body.prepend(cab);
   const barra = document.createElement("div");
@@ -63,61 +68,61 @@
   pie.innerHTML = `
     <div class="pie-cta">
       <div class="rv">
-        <p class="antetitulo">¿Construimos algo juntos?</p>
-        <h2><a href="${esc(contacto)}"${E.correo ? "" : ' target="_blank" rel="noopener"'}>Hablemos</a></h2>
+        <p class="antetitulo">${tr("¿Construimos algo juntos?", "Shall we build something together?")}</p>
+        <h2><a href="${esc(contacto)}"${E.correo ? "" : ' target="_blank" rel="noopener"'}>${tr("Hablemos", "Let's talk")}</a></h2>
       </div>
       <div class="rv" style="--i:1">
-        <p class="lead">Si eres estudiante de la EPSE, únete. Si eres una empresa, ayúdanos a llegar más lejos: tu marca va con nuestros robots y nuestros proyectos espaciales.</p>
+        <p class="lead">${tr("Si eres estudiante de la EPSE, únete. Si eres una empresa, ayúdanos a llegar más lejos: tu marca va con nuestros robots y nuestros proyectos espaciales.", "If you study at the EPSE, join us. If you are a company, help us go further: your brand travels with our robots and our space projects.")}</p>
         <div class="botones">
-          <a class="boton" href="${raiz}patrocina.html">Patrocinar el club ${ICONOS.flecha}</a>
-          <a class="boton hueco" href="${esc(E.inscripcion)}" target="_blank" rel="noopener">Quiero unirme</a>
+          <a class="boton" href="${pag}patrocina.html">${tr("Patrocinar el club", "Sponsor the club")} ${ICONOS.flecha}</a>
+          <a class="boton hueco" href="${esc(E.inscripcion)}" target="_blank" rel="noopener">${tr("Quiero unirme", "I want to join")}</a>
         </div>
       </div>
     </div>
     <div class="pie-columnas">
       <div>
-        <a class="marca marca-logo marca-pie" href="${raiz}index.html"><img src="${raiz}img/logo.png" alt="Uni-Makers EPSE · UMH"></a>
-        <p class="suave" style="margin-top:1rem;max-width:22em">Club de mecatrónica de la Escuela Politécnica Superior de Elche. Universidad Miguel Hernández.</p>
+        <a class="marca marca-logo marca-pie" href="${pag}index.html"><img src="${raiz}img/logo.png" alt="Uni-Makers EPSE · UMH"></a>
+        <p class="suave" style="margin-top:1rem;max-width:22em">${tr("Club de mecatrónica de la Escuela Politécnica Superior de Elche. Universidad Miguel Hernández.", "Mechatronics club of the Elche School of Engineering (EPSE), Miguel Hernández University.")}</p>
         <div class="redes">
           <a href="${esc(E.instagram)}" target="_blank" rel="noopener" aria-label="Instagram">${ICONOS.instagram}</a>
           ${E.linkedin ? `<a href="${esc(E.linkedin)}" target="_blank" rel="noopener" aria-label="LinkedIn">${ICONOS.linkedin}</a>` : ""}
-          <a href="${esc(E.linktree)}" target="_blank" rel="noopener" aria-label="Todos nuestros enlaces">${ICONOS.enlace}</a>
-          ${E.correo ? `<a href="mailto:${esc(E.correo)}" aria-label="Correo">${ICONOS.correo}</a>` : ""}
+          <a href="${esc(E.linktree)}" target="_blank" rel="noopener" aria-label="${tr("Todos nuestros enlaces", "All our links")}">${ICONOS.enlace}</a>
+          ${E.correo ? `<a href="mailto:${esc(E.correo)}" aria-label="${tr("Correo", "Email")}">${ICONOS.correo}</a>` : ""}
         </div>
       </div>
       <div>
-        <h4>Proyectos</h4>
+        <h4>${tr("Proyectos", "Projects")}</h4>
         <ul>
-          <li><a href="${raiz}proyectos/euroc.html">Cohete · EuRoC</a></li>
-          <li><a href="${raiz}proyectos/fys.html">Satélite · Fly Your Satellite!</a></li>
-          <li><a href="${raiz}proyectos/robots.html">Robots de competición</a></li>
-          <li><a href="${raiz}proyectos/globo.html">Globo estratosférico</a></li>
+          <li><a href="${pag}proyectos/euroc.html">${tr("Cohete", "Rocket")} · EuRoC</a></li>
+          <li><a href="${pag}proyectos/fys.html">${tr("Satélite", "Satellite")} · Fly Your Satellite!</a></li>
+          <li><a href="${pag}proyectos/robots.html">${tr("Robots de competición", "Competition robots")}</a></li>
+          <li><a href="${pag}proyectos/globo.html">${tr("Globo estratosférico", "Stratospheric balloon")}</a></li>
         </ul>
       </div>
       <div>
-        <h4>Club</h4>
+        <h4>${tr("Club", "Club")}</h4>
         <ul>
-          <li><a href="${raiz}index.html#mision">Quiénes somos</a></li>
-          <li><a href="${raiz}competiciones.html">Competiciones</a></li>
-          <li><a href="${raiz}tienda.html">Kits y tienda</a></li>
-          <li><a href="${raiz}fisica.html">Para los más curiosos</a></li>
-          <li><a href="${raiz}torque/index.html">TORQUE, demo jugable</a></li>
-          <li><a href="${esc(E.inscripcion)}" target="_blank" rel="noopener">Inscripción</a></li>
+          <li><a href="${pag}index.html#mision">${tr("Quiénes somos", "About us")}</a></li>
+          <li><a href="${pag}competiciones.html">${tr("Competiciones", "Competitions")}</a></li>
+          <li><a href="${pag}tienda.html">${tr("Kits y tienda", "Kits and shop")}</a></li>
+          <li><a href="${pag}fisica.html">${tr("Para los más curiosos", "For the curious")}</a></li>
+          <li><a href="${pag}torque/index.html">${tr("TORQUE, demo jugable", "TORQUE, playable demo")}</a></li>
+          <li><a href="${esc(E.inscripcion)}" target="_blank" rel="noopener">${tr("Inscripción", "Sign up")}</a></li>
         </ul>
       </div>
       <div>
-        <h4>Contacto</h4>
+        <h4>${tr("Contacto", "Contact")}</h4>
         <ul>
-          ${E.correo ? `<li><a href="mailto:${esc(E.correo)}">${esc(E.correo)}</a></li>` : `<li><a href="${esc(E.instagram)}" target="_blank" rel="noopener">Escríbenos por Instagram</a></li>`}
-          <li><a href="${raiz}patrocina.html">Patrocinios</a></li>
-          <li class="suave">EPSE · Avda. de la Universidad, s/n<br>03202 Elche (Alicante)</li>
+          ${E.correo ? `<li><a href="mailto:${esc(E.correo)}">${esc(E.correo)}</a></li>` : `<li><a href="${esc(E.instagram)}" target="_blank" rel="noopener">${tr("Escríbenos por Instagram", "Message us on Instagram")}</a></li>`}
+          <li><a href="${pag}patrocina.html">${tr("Patrocinios", "Sponsorship")}</a></li>
+          <li class="suave">EPSE · Avda. de la Universidad, s/n<br>03202 Elche (Alicante)${tr("", ", Spain")}</li>
         </ul>
       </div>
     </div>
     <div class="pie-legal">
-      <span>© ${new Date().getFullYear()} Uni-Makers EPSE · Club de mecatrónica</span>
-      ${document.getElementById("escena3d") ? `<span>La Tierra: NASA Blue Marble · luces a partir de <a href="https://www.geonames.org" rel="noopener">GeoNames</a> (CC BY 4.0)</span>` : ""}
-      <span>Construye. Compite. Despega.</span>
+      <span>© ${new Date().getFullYear()} Uni-Makers EPSE · ${tr("Club de mecatrónica", "Mechatronics club")}</span>
+      ${document.getElementById("escena3d") ? `<span>${tr("La Tierra: NASA Blue Marble · luces a partir de", "Earth: NASA Blue Marble · city lights from")} <a href="https://www.geonames.org" rel="noopener">GeoNames</a> (CC BY 4.0)</span>` : ""}
+      <span>${tr("Construye. Compite. Despega.", "Build. Compete. Launch.")}</span>
     </div>
     <div class="pie-gigante" aria-hidden="true">Uni-Makers</div>`;
   document.body.append(pie);
@@ -127,15 +132,15 @@
   if (tc) {
     tc.innerHTML = COMPETICIONES.map((c, i) => `
       <tr class="rv" style="--i:${i}">
-        <td><a href="${raiz}competiciones.html#${esc(c.id)}">${esc(c.nombre)}</a></td>
-        <td data-l="Equipo">${esc(c.equipo)}</td>
-        <td data-l="Fecha">${esc(c.fecha)}${c.pendiente ? '<span class="pendiente">Por confirmar</span>' : ""}</td>
-        <td data-l="Dónde">${esc(c.lugar)}</td>
+        <td><a href="${pag}competiciones.html#${esc(c.id)}">${esc(c.nombre)}</a></td>
+        <td data-l="${tr("Equipo", "Team")}">${esc(dato(c, "equipo"))}</td>
+        <td data-l="${tr("Fecha", "Date")}">${esc(dato(c, "fecha"))}${c.pendiente ? `<span class="pendiente">${tr("Por confirmar", "To be confirmed")}</span>` : ""}</td>
+        <td data-l="${tr("Dónde", "Where")}">${esc(dato(c, "lugar"))}</td>
       </tr>`).join("");
   }
   const cinta = document.getElementById("cinta");
   if (cinta) {
-    const nombres = ["Cybertech", "Robolid", "CombatBots", "EuRoC", "Fly Your Satellite!", "Minisumo", "Velocistas", "Micromouse", "Antweight", "ESP32", "OpenRocket"];
+    const nombres = ["Cybertech", "Robolid", "CombatBots", "EuRoC", "Fly Your Satellite!", "Minisumo", tr("Velocistas", "Line followers"), "Micromouse", "Antweight", "ESP32", "OpenRocket"];
     const fila = nombres.map((n) => `<span>${esc(n)}</span>`).join("");
     cinta.innerHTML = `<div class="cinta-pista">${fila}${fila}</div>`;
   }
@@ -145,7 +150,7 @@
   if (ls) {
     ls.innerHTML = PATROCINADORES.length
       ? PATROCINADORES.map((s) => `<a href="${esc(s.web || "#")}" target="_blank" rel="noopener" title="${esc(s.nombre)}">${s.logo ? `<img src="${raiz}${esc(s.logo)}" alt="${esc(s.nombre)}">` : esc(s.nombre)}</a>`).join("")
-      : `<div class="hueco-sponsor" style="flex:1">Este hueco es para tu empresa.<br>Sé el primer patrocinador del club.</div>`;
+      : `<div class="hueco-sponsor" style="flex:1">${tr("Este hueco es para tu empresa.<br>Sé el primer patrocinador del club.", "This space is for your company.<br>Be the club's first sponsor.")}</div>`;
   }
 
   /* ---------- Enlaces que dependen de datos.js ---------- */
@@ -158,7 +163,7 @@
   document.querySelectorAll("[data-flecha]").forEach((el) => el.insertAdjacentHTML("beforeend", ICONOS.flecha));
 
   /* ---------- Fichas: columnas según cuántas hay (sin huecos vacíos) ---------- */
-  document.querySelectorAll(".fichas").forEach((f) => f.classList.add("n" + Math.min(4, f.children.length)));
+  document.querySelectorAll(".fichas").forEach((f) => { if (![...f.classList].some((c) => /^n\d$/.test(c))) f.classList.add("n" + Math.min(4, f.children.length)); });
 
   /* ---------- Animaciones al bajar ---------- */
   const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -171,11 +176,11 @@
     const fin = parseFloat(el.dataset.contar);
     const dec = (el.dataset.contar.split(".")[1] || "").length;
     const pre = el.dataset.pre || "", suf = el.dataset.suf || "";
-    if (reducir) { el.textContent = pre + fin.toLocaleString("es-ES", { minimumFractionDigits: dec }) + suf; return; }
+    if (reducir) { el.textContent = pre + fin.toLocaleString(EN ? "en-GB" : "es-ES", { minimumFractionDigits: dec }) + suf; return; }
     const t0 = performance.now(), dur = 1600;
     const paso = (t) => {
       const k = Math.min(1, (t - t0) / dur), v = fin * (1 - Math.pow(1 - k, 4));
-      el.textContent = pre + v.toLocaleString("es-ES", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf;
+      el.textContent = pre + v.toLocaleString(EN ? "en-GB" : "es-ES", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf;
       if (k < 1) requestAnimationFrame(paso);
     };
     requestAnimationFrame(paso);
@@ -254,7 +259,7 @@
     b.addEventListener("click", () => {
       const f = document.createElement("iframe");
       f.src = v.dataset.src;
-      f.title = v.dataset.titulo || "Modelo 3D interactivo";
+      f.title = v.dataset.titulo || tr("Modelo 3D interactivo", "Interactive 3D model");
       f.loading = "lazy";
       f.allow = "fullscreen";
       v.querySelector(".cargar").remove();

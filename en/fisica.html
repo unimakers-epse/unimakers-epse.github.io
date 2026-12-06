@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>For the curious · Uni-Makers EPSE</title>
+  <meta name="description" content="The physics behind what we do at Uni-Makers EPSE: solid and hybrid motors, nozzles, rocket flight, orbits, satellites, PID control and combat robots, with interactive simulators.">
+  <meta property="og:image" content="../img/compartir.jpg">
+  <meta name="theme-color" content="#07080b">
+  <link rel="icon" href="../img/favicon.png">
+  <link rel="alternate" hreflang="es" href="https://unimakers-epse.github.io/fisica.html">
+  <link rel="alternate" hreflang="en" href="https://unimakers-epse.github.io/en/fisica.html">
+  <link rel="alternate" hreflang="x-default" href="https://unimakers-epse.github.io/fisica.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/estilos.css">
+</head>
+<body data-raiz="../" data-pagina="fisica">
+<main>
+  <section class="proyecto-hero rejilla-plano hero-fisica">
+    <div class="dentro">
+      <p class="antetitulo rv">For the curious</p>
+      <h1 class="titulo-xl ancha rv" style="--i:1">The real<br><span class="naranja">physics</span></h1>
+      <p class="lead rv" style="--i:2">What happens inside a rocket motor, why a satellite doesn't fall, how a robot follows the line without leaving it. With the equations, explained step by step, and simulators so you can try for yourself.</p>
+      <nav class="indice-fisica rv" style="--i:3" aria-label="Topics">
+        <a href="#cohete"><b>01</b>Why a rocket goes up</a>
+        <a href="#solido"><b>02</b>Solid motor</a>
+        <a href="#hibrido"><b>03</b>Hybrid motor</a>
+        <a href="#tobera"><b>04</b>The nozzle</a>
+        <a href="#vuelo"><b>05</b>Flight and parachutes</a>
+        <a href="#orbitas"><b>06</b>Orbits</a>
+        <a href="#satelite"><b>07</b>Living in orbit</a>
+        <a href="#pid"><b>08</b>PID control</a>
+        <a href="#combate"><b>09</b>Combat and sumo</a>
+      </nav>
+    </div>
+  </section>
+
+  <!-- 01 -->
+  <section class="banda tema" id="cohete">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">01</span><div><p class="antetitulo rv">Rockets</p><h2 class="titulo-l ancha rv">Why a rocket goes up</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <p>A rocket doesn't push against the air: it throws mass backwards very fast and, by Newton's third law, gets an equal push forwards. It works the same in a vacuum. Thrust has two parts:</p>
+          <div class="formula">F = ṁ · v<sub>e</sub> + (p<sub>e</sub> − p<sub>a</sub>) · A<sub>e</sub></div>
+          <p><b>ṁ</b> is the mass of gas leaving every second, <b>v<sub>e</sub></b> the exhaust velocity, and the second term corrects for the difference between the pressure of the jet (<b>p<sub>e</sub></b>) and of the air (<b>p<sub>a</sub></b>) at the nozzle exit, of area <b>A<sub>e</sub></b>. Almost all the thrust comes from the first term.</p>
+          <h3>Specific impulse</h3>
+          <p>To compare motors we use <b>specific impulse</b>, I<sub>sp</sub>: how much thrust each kilo of propellant burned per second gives. It is measured in seconds.</p>
+          <div class="formula">I<sub>sp</sub> = F / (ṁ · g<sub>0</sub>) &nbsp;&nbsp;→&nbsp;&nbsp; v<sub>e</sub> = I<sub>sp</sub> · g<sub>0</sub></div>
+          <p>A hobby solid motor is around 200 s; a hydrogen-oxygen engine in vacuum exceeds 450 s. More I<sub>sp</sub> means more speed from the same fuel.</p>
+          <h3>The rocket equation</h3>
+          <p>Konstantin Tsiolkovsky published it in 1903. It says how much speed a rocket gains by burning its propellant, ignoring gravity and air:</p>
+          <div class="formula grande">Δv = v<sub>e</sub> · ln(m<sub>0</sub> / m<sub>f</sub>)</div>
+          <p><b>m<sub>0</sub></b> is the mass at lift-off and <b>m<sub>f</sub></b> the mass when the propellant runs out. The logarithm is the bad news: to double the speed, twice the fuel is not enough. That is why launchers have stages that drop weight as they go.</p>
+        </div>
+        <aside class="lab" data-lab="tsiolkovski">
+          <p class="lab-titulo">Try it · rocket equation</p>
+          <label>Specific impulse <output data-o="isp"></output><input type="range" data-i="isp" min="100" max="460" step="5" value="200"></label>
+          <label>Lift-off mass <output data-o="m0"></output><input type="range" data-i="m0" min="5" max="60" step="1" value="20"></label>
+          <label>Propellant <output data-o="mp"></output><input type="range" data-i="mp" min="1" max="50" step=".5" value="4"></label>
+          <div class="lab-resultado"><span>Ideal Δv</span><strong data-r="dv">—</strong><small data-r="nota"></small></div>
+        </aside>
+      </div>
+      <div class="clases rv">
+        <p class="lab-titulo">Total impulse classes · each letter doubles the previous one</p>
+        <div class="clases-barras" id="clases"></div>
+        <p class="suave">Total impulse is the thrust accumulated over the whole burn (I = ∫F dt), in newton-seconds. EuRoC sets the ceiling at <b>40,960 N·s</b>: exactly the upper limit of class O.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="banda panel tema" id="solido">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">02</span><div><p class="antetitulo rv">Propulsion</p><h2 class="titulo-l ancha rv">The solid motor</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <p>Fuel and oxidiser are mixed in a block of hard rubber, the <b>grain</b>. In competition motors it is usually "APCP": ammonium perchlorate as oxidiser (around 70 %), powdered aluminium as extra fuel, and a rubber, HTPB, that binds it all together.</p>
+          <h3>How it burns</h3>
+          <p>The grain doesn't explode: it burns layer by layer, perpendicular to its surface. The speed at which the surface recedes depends on chamber pressure (Vieille's or Saint-Robert's law):</p>
+          <div class="formula">r = a · P<sup>n</sup></div>
+          <p><b>a</b> and <b>n</b> are properties of the propellant. With <b>n &lt; 1</b> the motor stabilises itself: if pressure rises, more gas leaves through the nozzle than is generated and it drops again. With n ≥ 1 the pressure would run away.</p>
+          <h3>Chamber balance</h3>
+          <p>The mass generated by burning has to leave through the nozzle throat:</p>
+          <div class="formula">ρ<sub>p</sub> · A<sub>b</sub> · r = P · A<sub>t</sub> / c*  &nbsp;&nbsp;→&nbsp;&nbsp;  P = (ρ<sub>p</sub> · a · c* · K<sub>n</sub>)<sup>1/(1−n)</sup></div>
+          <p><b>A<sub>b</sub></b> is the burning surface, <b>A<sub>t</sub></b> the throat area, <b>c*</b> the characteristic velocity of the propellant and <b>K<sub>n</sub> = A<sub>b</sub>/A<sub>t</sub></b>. Conclusion: <b>the shape of the grain sets the thrust curve</b>. If the burning surface grows, thrust grows (progressive); if it stays the same, it is neutral; if it shrinks, regressive.</p>
+          <p>The most common are <b>BATES</b>grains: cylinders with a central hole that burn on the inside and on both ends. The hole grows and the cylinder gets shorter; with the right sizes, the two balance out and the curve comes out almost flat. Move it in the simulator.</p>
+          <p>Once lit, a solid motor can't be shut down or throttled.</p>
+        </div>
+        <aside class="lab" data-lab="bates">
+          <p class="lab-titulo">Try it · BATES grain</p>
+          <svg class="bates-dibujo" viewBox="0 0 320 192" aria-hidden="true"></svg>
+          <label>Grain length <output data-o="L"></output><input type="range" data-i="L" min="60" max="260" step="5" value="165"></label>
+          <label>Core diameter <output data-o="d"></output><input type="range" data-i="d" min="15" max="60" step="1" value="32"></label>
+          <label>Burned <output data-o="x"></output><input type="range" data-i="x" min="0" max="100" step="1" value="0"></label>
+          <svg class="grafica" data-g="bates" viewBox="0 0 320 120" aria-hidden="true"></svg>
+          <div class="lab-resultado"><span>Curve</span><strong data-r="tipo">—</strong><small>Fixed 98 mm outer diameter. The graph shows the burning surface, which drives the thrust.</small></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="banda tema" id="hibrido">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">03</span><div><p class="antetitulo rv">Propulsion</p><h2 class="titulo-l ancha rv">The hybrid motor</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <p>It keeps the two ingredients apart: a <b>liquid oxidiser</b> in a tank and a <b>solid fuel</b> in the chamber. While the valve is closed, it can't burn. That is why it is considered safer than a solid, and it can also be shut down by closing the valve.</p>
+          <svg class="esquema-hibrido rv" viewBox="0 0 900 190" role="img" aria-label="Diagram of a hybrid motor: nitrous oxide tank, valve, injector, chamber with the fuel grain, and nozzle">
+            <defs><linearGradient id="eh-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4256"/><stop offset=".5" stop-color="#1c2130"/><stop offset="1" stop-color="#3a4256"/></linearGradient><linearGradient id="eh-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4da3ff" stop-opacity=".25"/><stop offset="1" stop-color="#4da3ff" stop-opacity=".55"/></linearGradient></defs>
+            <rect x="20" y="40" width="330" height="110" rx="55" fill="url(#eh-t)" stroke="#5b6478"/>
+            <rect x="40" y="88" width="290" height="58" rx="22" fill="url(#eh-l)"/>
+            <text x="185" y="72" class="eh-t" text-anchor="middle">Tank · liquid + vapour N₂O</text>
+            <rect x="350" y="82" width="40" height="26" fill="#fd7209"/><text x="370" y="135" class="eh-t" text-anchor="middle">Valve</text>
+            <rect x="390" y="55" width="12" height="80" fill="#c5cad2"/><text x="396" y="40" class="eh-t" text-anchor="middle">Injector</text>
+            <rect x="402" y="55" width="330" height="80" fill="#2a2d33" stroke="#5b6478"/>
+            <rect x="420" y="60" width="290" height="22" fill="#e8dcb5"/><rect x="420" y="108" width="290" height="22" fill="#e8dcb5"/>
+            <path class="eh-llama" d="M420 95 C 520 82, 620 108, 712 95"/>
+            <text x="565" y="160" class="eh-t" text-anchor="middle">Chamber · paraffin or HTPB grain</text>
+            <path d="M732 55 L770 82 L770 108 L732 135 Z" fill="#2b2c2e"/><path d="M770 82 L860 40 L860 150 L770 108 Z" fill="#3a3c40"/>
+            <text x="815" y="175" class="eh-t" text-anchor="middle">Nozzle</text>
+          </svg>
+          <h3>Nitrous oxide self-pressurises</h3>
+          <p>N₂O stored at room temperature is half liquid, half vapour, at about 50 bar at 20 °C. That pressure is enough to push it into the chamber without pumps. But it depends heavily on temperature: at 36.4 °C it reaches its critical point and there is no liquid left. That is why teams watch the tank temperature on the pad.</p>
+          <h3>How the fuel burns</h3>
+          <p>The oxidiser comes in through the injector and runs along the grain's port. The flame lives in a thin layer above the surface, and the surface recedes according to the <b>oxidiser flux</b>:</p>
+          <div class="formula">r = a · G<sub>ox</sub><sup>n</sup> &nbsp;&nbsp;&nbsp; with &nbsp;&nbsp; G<sub>ox</sub> = ṁ<sub>ox</sub> / A<sub>port</sub></div>
+          <p>With n between 0.5 and 0.8. This has a curious effect: as it burns, the port widens, <b>G<sub>ox</sub> drops</b> and the fuel burns more slowly. The oxidiser/fuel ratio (O/F) changes during the flight and the design has to keep it near the optimum, which is around 7 with N₂O.</p>
+          <p>Paraffin <b>wax</b> is the star of university hybrids: it forms a liquid layer that the flow tears off in droplets, and it burns several times faster than HTPB.</p>
+        </div>
+        <div class="visor-pequeno rv" data-modelo="cohete" data-opciones='{"motor":"hibrido"}' data-visor='{"distancia":11,"rotX":0.1,"rotY":-1.2,"velocidad":0.18,"abrirAlPasar":0.5}'>
+          <canvas aria-label="3D model of a rocket with a hybrid motor: hover to open it"></canvas>
+          <p class="visor-pie-txt">Hover: the rocket opens and you can see the tank, the valve and the grain.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="banda panel tema" id="tobera">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">04</span><div><p class="antetitulo rv">Propulsion</p><h2 class="titulo-l ancha rv">The nozzle</h2></div></header>
+      <div class="tema-cuerpo una">
+        <div class="texto-largo">
+          <p>The nozzle turns pressure and temperature into speed. It is shaped like an hourglass, the <b>de Laval</b>nozzle, and it works the opposite way to what intuition says:</p>
+          <ul class="pasos-tobera">
+            <li><b>Converging.</b> The gas is slower than sound. As the tube narrows, it speeds up, like water in a squeezed hose.</li>
+            <li><b>Throat.</b> At the narrowest point the gas reaches exactly the speed of sound: Mach 1. The flow is said to be "choked": no more mass can get through, and that is the equation that sets the chamber pressure.</li>
+            <li><b>Diverging.</b> Above Mach 1 everything flips: the gas speeds up when the tube widens. It expands, cools and leaves at about 2,000 m/s in a hobby motor.</li>
+          </ul>
+          <p>The ratio between the exit area and the throat area, <b>A<sub>e</sub>/A<sub>t</sub></b>, sets the exit pressure. Ideally the jet leaves at the same pressure as the outside air. That is why upper-stage nozzles, which work almost in a vacuum, are huge.</p>
+          <p>The throat has it worst: the hottest gas at the highest speed. In hobby rockets it is made of <b>graphite</b>, which withstands more than 3,000 °C and barely erodes.</p>
+        </div>
+        <svg class="esquema-tobera rv" viewBox="0 0 900 220" aria-hidden="true">
+          <defs><linearGradient id="et-g" x1="0" x2="1"><stop offset="0" stop-color="#ff5a1f"/><stop offset=".42" stop-color="#ffb347"/><stop offset="1" stop-color="#9fd3ff"/></linearGradient></defs>
+          <path d="M40 30 H260 C330 30 360 92 420 92 C520 92 700 20 860 6 V214 C700 200 520 128 420 128 C360 128 330 190 260 190 H40 Z" fill="url(#et-g)" opacity=".22"/>
+          <path d="M40 30 H260 C330 30 360 92 420 92 C520 92 700 20 860 6 M40 190 H260 C330 190 360 128 420 128 C520 128 700 200 860 214" fill="none" stroke="#c5cad2" stroke-width="5"/>
+          <g class="particulas"></g>
+          <line x1="420" y1="70" x2="420" y2="150" stroke="#fd7209" stroke-dasharray="4 5"/>
+          <text x="150" y="118" class="eh-t" text-anchor="middle">Chamber · Mach ≈ 0</text>
+          <text x="420" y="60" class="eh-t" text-anchor="middle">Throat · Mach 1</text>
+          <text x="700" y="118" class="eh-t" text-anchor="middle">Exit · Mach 2–3</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section class="banda tema" id="vuelo">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">05</span><div><p class="antetitulo rv">Rockets</p><h2 class="titulo-l ancha rv">Flight and parachutes</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <p>In the air, the rocket equation gains two enemies: weight and aerodynamic drag, which grows with the square of the speed:</p>
+          <div class="formula">m · a = F − m · g − ½ · ρ · v² · C<sub>d</sub> · A</div>
+          <p><b>ρ</b> is the air density (1.225 kg/m³ at sea level, and it drops with altitude), <b>C<sub>d</sub></b> the drag coefficient (between 0.4 and 0.6 for a well-made rocket) and <b>A</b> the rocket's cross-section. The simulator on the right solves this equation step by step, as programs like OpenRocket do.</p>
+          <h3>Stability: the calibre</h3>
+          <p>The rocket flies straight if its <b>centre of pressure</b> (where the air acts) is behind its <b>centre of gravity</b>. If it tilts, the air pushes the tail harder and straightens it, like a weather vane. The distance between the two is measured in <b>calibres</b> (diameters): 1 to 2 is usual. Less, and the rocket becomes unstable; much more, and it turns into the wind right after launch. That is why the fins are at the back.</p>
+          <p>Fins only work with speed. The launch rail guides the rocket until it has enough: a common rule is to leave the rail at about 30 m/s.</p>
+          <h3>The descent: terminal velocity</h3>
+          <p>With the parachute open, the rocket falls at a constant speed when drag equals weight:</p>
+          <div class="formula">v<sub>t</sub> = √( 2 · m · g / (ρ · C<sub>d</sub> · A) )</div>
+          <p>That is why two parachutes are used. At <b>apogee</b> a small drogue opens: the rocket comes down fast, at about 20–30 m/s, and the wind barely carries it. Near the ground the large main opens, to touch down at about 5–7 m/s. The flight computer detects apogee with the barometer: when the pressure stops falling.</p>
+        </div>
+        <aside class="lab" data-lab="vuelo">
+          <p class="lab-titulo">Try it · vertical flight simulator</p>
+          <label>Lift-off mass <output data-o="m"></output><input type="range" data-i="m" min="8" max="45" step=".5" value="20"></label>
+          <label>Propellant <output data-o="mp"></output><input type="range" data-i="mp" min="1" max="12" step=".1" value="3.2"></label>
+          <label>Average thrust <output data-o="F"></output><input type="range" data-i="F" min="500" max="6000" step="50" value="1550"></label>
+          <label>Burn time <output data-o="tb"></output><input type="range" data-i="tb" min="1" max="10" step=".1" value="4.2"></label>
+          <label>Diameter <output data-o="D"></output><input type="range" data-i="D" min="80" max="200" step="2" value="130"></label>
+          <svg class="grafica" data-g="vuelo" viewBox="0 0 320 150" aria-hidden="true"></svg>
+          <div class="lab-resultado"><span>Apogee</span><strong data-r="apogeo">—</strong><small data-r="nota"></small></div>
+          <p class="lab-nota">Simplified model: vertical flight, constant thrust, C<sub>d</sub> = 0.5 and an exponential atmosphere. It is for understanding, not for designing.</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section class="banda panel tema" id="orbitas">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">06</span><div><p class="antetitulo rv">Space</p><h2 class="titulo-l ancha rv">Orbits</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <p>A satellite is falling all the time. It just goes so fast sideways that, as it falls, the Earth curves away below it and it never reaches the ground. Newton explained it with a cannon on top of a mountain.</p>
+          <h3>The speed of a circular orbit</h3>
+          <p>So that gravity is exactly the force needed to turn:</p>
+          <div class="formula">v = √( μ / r ) &nbsp;&nbsp;&nbsp;&nbsp; T = 2π · √( r³ / μ )</div>
+          <p><b>μ</b> = 398,600 km³/s² is Earth's gravitational parameter and <b>r</b> the distance to the centre (6,371 km + the altitude). At 400 km, the altitude of the Space Station, that gives <b>7.67 km/s</b> and one lap every <b>92 minutes</b>. For comparison: a EuRoC rocket climbing to 3 km needs at least about 250 m/s. Reaching orbit isn't about going high, it's about going very fast sideways.</p>
+          <h3>Elliptical orbits: vis-viva</h3>
+          <div class="formula">v² = μ · ( 2/r − 1/a )</div>
+          <p>With <b>a</b> the semi-major axis. Kepler's laws come out of this: the satellite goes faster near the Earth and slower far away, and to raise the orbit you speed up at the point opposite the one you want to lift.</p>
+          <h3>Low orbits come to an end</h3>
+          <p>At 400 or 500 km there is still a trace of atmosphere. It slows the satellite a little on every lap, the orbit drops and the drag increases. A CubeSat in low orbit usually re-enters and burns up within months or a few years, depending on altitude and solar activity. That is a good thing: it leaves no space debris.</p>
+        </div>
+        <aside class="lab" data-lab="orbita">
+          <p class="lab-titulo">Try it · orbit calculator</p>
+          <canvas class="orbita-lienzo" width="600" height="600" aria-hidden="true"></canvas>
+          <label>Altitude <output data-o="h"></output><input type="range" data-i="h" min="160" max="2000" step="10" value="400"></label>
+          <div class="botones-mini"><button type="button" data-h="400">Space Station</button><button type="button" data-h="550">Typical CubeSat</button><button type="button" data-h="35786">Geostationary</button></div>
+          <dl class="lab-datos">
+            <div><dt>Speed</dt><dd data-r="v">—</dd></div>
+            <div><dt>One lap</dt><dd data-r="T">—</dd></div>
+            <div><dt>Laps per day</dt><dd data-r="n">—</dd></div>
+            <div><dt>Maximum shadow</dt><dd data-r="ecl">—</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 -->
+  <section class="banda tema" id="satelite">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">07</span><div><p class="antetitulo rv">Space</p><h2 class="titulo-l ancha rv">Living in orbit</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <h3>Energy: Sun and shadow</h3>
+          <p>Outside the atmosphere, sunlight delivers <b>1,361 W per square metre</b> . The triple-junction cells on CubeSats convert about 30 % of it. A 10 × 10 cm face doesn't give much, and the satellite spends more than a third of each lap in the Earth's shadow. A 1U with cells on its faces usually lives on one or two watts on average. Everything is designed with a <b>power budget</b>: what each system uses, for how long, and how much battery is needed for the night.</p>
+          <h3>Temperature: radiation only</h3>
+          <p>In a vacuum there is no air to spread heat. A satellite can only lose heat by radiating it, following the Stefan-Boltzmann law:</p>
+          <div class="formula">P = ε · σ · A · T⁴</div>
+          <p>In the sun, a face gets very hot; in the shadow, it cools far below zero. Batteries and electronics want to stay near room temperature, so paints, tapes and thermal blankets are used to change how much each face absorbs and radiates.</p>
+          <h3>Pointing with nothing to push against</h3>
+          <p>To turn a satellite, you use <b>magnetorquers</b>: coils that create a magnet and align with the Earth's magnetic field (torque = m × B). For precise pointing, <b>reaction wheels</b>: if a wheel spins one way, the satellite turns the other.</p>
+          <h3>Talking to the ground: the link budget</h3>
+          <p>The signal weakens with distance and frequency. Free-space loss, in decibels:</p>
+          <div class="formula">FSPL = 20·log<sub>10</sub>(d<sub>km</sub>) + 20·log<sub>10</sub>(f<sub>MHz</sub>) + 32,44</div>
+          <p>And what arrives is what is transmitted, plus the antenna gains, minus the losses: <b>P<sub>r</sub> = P<sub>t</sub> + G<sub>t</sub> + G<sub>r</sub> − FSPL</b>. If what arrives is above the receiver's sensitivity, there is a link. The difference is the <b>margin</b>.</p>
+        </div>
+        <aside class="lab" data-lab="enlace">
+          <p class="lab-titulo">Try it · link budget</p>
+          <label>Distance <output data-o="d"></output><input type="range" data-i="d" min="1" max="3000" step="1" value="1200"></label>
+          <label>Frequency <output data-o="f"></output><input type="range" data-i="f" min="100" max="2500" step="1" value="437"></label>
+          <label>Satellite power <output data-o="pt"></output><input type="range" data-i="pt" min="0" max="33" step="1" value="27"></label>
+          <label>Ground antenna gain <output data-o="gr"></output><input type="range" data-i="gr" min="0" max="20" step=".5" value="10"></label>
+          <label>Receiver sensitivity <output data-o="s"></output><input type="range" data-i="s" min="-150" max="-90" step="1" value="-120"></label>
+          <div class="enlace-barra"><span class="enlace-relleno"></span><span class="enlace-umbral"></span></div>
+          <div class="lab-resultado"><span>Margin</span><strong data-r="margen">—</strong><small data-r="nota"></small></div>
+          <p class="lab-nota">0 dBi satellite antenna and 3 dB of other losses. 1200 km is a typical distance to a satellite at 500 km passing low on the horizon.</p>
+        </aside>
+      </div>
+      <div class="visor-ancho rv" data-modelo="cubesat" data-opciones='{"u":1}' data-visor='{"distancia":5.2,"rotX":0.35,"velocidad":0.2,"abrirAlPasar":0.6}'>
+        <canvas aria-label="3D model of a 1U CubeSat: hover to open it"></canvas>
+        <div class="visor-ancho-txt"><p class="antetitulo">Inside a 1U CubeSat</p><p>Hover over it: it opens and you can see each board. Antennas on top, then the computer, the battery, the radio and the camera, with the solar cells outside.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 -->
+  <section class="banda panel tema" id="pid">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">08</span><div><p class="antetitulo rv">Robots</p><h2 class="titulo-l ancha rv">PID control</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <h3>Where is the line</h3>
+          <p>A line follower carries a strip of 8 infrared sensors. Each one gives a value <b>s<sub>i</sub></b> that is higher the blacker it sees. The line position is the weighted average:</p>
+          <div class="formula">x = Σ ( i · 1000 · s<sub>i</sub> ) / Σ s<sub>i</sub> &nbsp;&nbsp;&nbsp;→&nbsp;&nbsp;&nbsp; e = x − 3500</div>
+          <p>That way the robot knows the position much more finely than the spacing between sensors. With the line centred, the error <b>e</b> is zero.</p>
+          <h3>The three letters</h3>
+          <div class="formula grande">u = K<sub>p</sub>·e + K<sub>i</sub>·∫e dt + K<sub>d</sub>·de/dt</div>
+          <ul class="pasos-tobera">
+            <li><b>P, proportional.</b> The further off it is, the more it corrects. With P alone, the robot overshoots and oscillates.</li>
+            <li><b>D, derivative.</b> It looks at how fast the error changes and eases off the correction before getting there. It is the damper. On a line follower it is almost as important as P.</li>
+            <li><b>I, integral.</b> It adds up the accumulated error and removes steady offsets. On line followers it is used little and with care: if the robot loses the line, the integral grows without limit ("windup"). Its maximum value is capped.</li>
+          </ul>
+          <h3>On the microcontroller</h3>
+          <p>The program repeats the calculation at a fixed rate (the club kit does it a thousand times a second) with the discrete version:</p>
+          <div class="formula">u<sub>k</sub> = K<sub>p</sub>·e<sub>k</sub> + K<sub>i</sub>·Σe·Δt + K<sub>d</sub>·(e<sub>k</sub> − e<sub>k−1</sub>)/Δt</div>
+          <p>And splits the correction between the motors: <b>left = base + u</b>, <b>right = base − u</b>. Try it on the right: with P alone the robot follows the line but wiggles like a snake. Add a little D and watch it settle. With too little P it can't turn in time on the curves.</p>
+        </div>
+        <aside class="lab" data-lab="pid">
+          <p class="lab-titulo">Try it · tune a line follower's PID</p>
+          <canvas class="pid-lienzo" width="640" height="420" aria-hidden="true"></canvas>
+          <label><span>K<sub>p</sub></span> <output data-o="kp"></output><input type="range" data-i="kp" min="0" max="14" step=".1" value="6"></label>
+          <label><span>K<sub>i</sub></span> <output data-o="ki"></output><input type="range" data-i="ki" min="0" max="4" step=".05" value="0"></label>
+          <label><span>K<sub>d</sub></span> <output data-o="kd"></output><input type="range" data-i="kd" min="0" max=".3" step=".005" value="0"></label>
+          <label>Speed <output data-o="v"></output><input type="range" data-i="v" min=".4" max="2.5" step=".05" value="1.2"></label>
+          <div class="lab-resultado"><span>Result</span><strong data-r="estado">—</strong><small data-r="nota"></small></div>
+          <div class="botones-mini"><button type="button" data-preset="0">P only</button><button type="button" data-preset="1">P + D</button><button type="button" data-preset="2">Low P</button></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 -->
+  <section class="banda tema" id="combate">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">09</span><div><p class="antetitulo rv">Robots</p><h2 class="titulo-l ancha rv">Combat and sumo</h2></div></header>
+      <div class="dos-temas">
+        <div class="texto-largo">
+          <h3>The energy of a spinning weapon</h3>
+          <p>A spinner is a flywheel with teeth. All its energy is rotational kinetic energy:</p>
+          <div class="formula">E = ½ · I · ω² &nbsp;&nbsp;&nbsp; bar: I = m · L² / 12</div>
+          <p>A 30 g, 10 cm steel bar spinning at 5,000 rpm (523 rad/s) stores about <b>3.4 J</b>, the same energy as a tennis ball thrown at about 11 m/s, concentrated in one point. Speed counts squared: twice the revs is four times the energy. And because of the gyroscopic effect, turning the robot with the weapon spinning makes it pitch.</p>
+        </div>
+        <div class="texto-largo">
+          <h3>Pushing in the dohyo</h3>
+          <p>In minisumo the most powerful motor doesn't win; the one that doesn't slip does. The maximum pushing force is limited by friction:</p>
+          <div class="formula">F<sub>max</sub> = μ · m · g</div>
+          <p>With the 500 g limit and silicone wheels (μ around 1), that is about 5 N. That is why robots reach the maximum weight with ballast, lower their centre of gravity and carry a blade that slides under the opponent: if you lift it, you take weight off its wheels and it can no longer push you.</p>
+        </div>
+      </div>
+      <p class="fuente rv" style="margin-top:2rem">Want to try it with your own hands? The club's <a href="tienda.html">kits</a> bring all of this together in a real project. And in <a href="proyectos/robots.html#arena">the arena</a> you can drive a combat robot in the simulator.</p>
+    </div>
+  </section>
+</main>
+<script src="../js/vendor/three.min.js"></script>
+<script src="../js/datos.js"></script>
+<script src="../js/comun.js"></script>
+<script src="../js/modelos.js"></script>
+<script src="../js/modelos-en.js"></script>
+<script src="../js/visor-proyecto.js"></script>
+<script src="../js/fisica.js"></script>
+</body>
+</html>

@@ -3,9 +3,9 @@
    de la página, en un iframe. En móviles abre la demo sola (torque/demo/index.html),
    que ocupa toda la pantalla. Para actualizar la demo, mira LEEME.md. */
 {
-  const URL_DEMO = "demo/index.html";
   const marco = document.getElementById("jugar");
   const arranque = document.getElementById("demo-arranque");
+  const URL_DEMO = arranque.getAttribute("href"); // relativa a la página (la versión en inglés está en en/torque/)
   const botonPantalla = document.getElementById("demo-pantalla");
   // Pantallas donde el juego dentro de la página quedaría demasiado pequeño
   const pantallaPequena = () => matchMedia("(max-width: 760px), (pointer: coarse) and (max-height: 600px)").matches;
@@ -16,7 +16,7 @@
     if (juego) return juego;
     juego = document.createElement("iframe");
     juego.src = URL_DEMO;
-    juego.title = "Demo de TORQUE";
+    juego.title = document.documentElement.lang === "en" ? "TORQUE demo" : "Demo de TORQUE";
     juego.allow = "fullscreen; gamepad; autoplay";
     juego.allowFullscreen = true;
     juego.addEventListener("load", enfocar);
