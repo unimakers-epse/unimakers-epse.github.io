@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <script src="../js/vendor/three.min.js"></script>
+<script src="robots3d.js"></script>
 <style>
 /* Layout: cabina de control — arena con HUD a la izquierda, selección de robots y taller debajo; telemetría, ajustes y monitor serie a la derecha (se apila en móvil). Tema único oscuro a propósito: panel de mandos de arena. */
 :root {
@@ -410,7 +411,7 @@ pre.code { margin: 0; font-family: var(--font-mono); font-size: 11.5px; line-hei
   function buildDef(cfg) {
     const m = WEAPONS[cfg.weapon], dr = DRIVE[cfg.drive], weight = weightOf(cfg);
     return Object.assign({}, m, {
-      weaponId: cfg.weapon, servo: m.servo || null, armorId: cfg.armor, hp: ARMOR[cfg.armor].hp, turbo: !!cfg.turbo,
+      weaponId: cfg.weapon, servo: m.servo || null, armorId: cfg.armor, driveId: cfg.drive, hp: ARMOR[cfg.armor].hp, turbo: !!cfg.turbo,
       speed: dr.speed * (1.1 - (weight - 1000) / 5000), grip: dr.grip, weight,
       name: cfg.name, color: cfg.color || COLORS[0], spinner: ['bar', 'hdisc', 'vdisc'].includes(m.weapon)
     });
@@ -1030,9 +1031,9 @@ pre.code { margin: 0; font-family: var(--font-mono); font-size: 11.5px; line-hei
     f.strokeRect(PIT.x + 2, PIT.y + 2, PIT.w - 4, PIT.h - 4); f.setLineDash([]);
     f.fillStyle = COL.hazard; f.font = '600 18px "Barlow Condensed", sans-serif'; f.textAlign = 'center';
     f.fillText('FOSO', PIT.x + PIT.w / 2, PIT.y + PIT.h / 2 + 6);
-    if (three) { three.ftex.image = floor; three.ftex.needsUpdate = true; }
+    if (three) three.ar.repintar();
   }
-  if (document.fonts) document.fonts.ready.then(() => buildFloor());
+  if (document.fonts) document.fonts.ready.then(() => { buildFloor(); if (window.Robots3D) Robots3D.fuentesListas(); if (three) rebuildBots3D(); });
 
   // ===================== Ángulos de los accesorios =====================
   const servoUp = () => Math.max(0, (game.servoReal - 90) / 90);
@@ -1161,127 +1162,86 @@ pre.code { margin: 0; font-family: var(--font-mono); font-size: 11.5px; line-hei
   }
 
   // ===================== Dibujo 3D =====================
+  // Robots, arena, luz y texturas salen de robots3d.js (todo generado, sin archivos externos)
   const c3d = $('c3d');
   let three = null;
-  const hexNum = h => parseInt(h.slice(1), 16);
-  function mat(c, o = {}) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.55, metalness: 0.45 }, o)); }
-  function box(w, h, d, m) { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.castShadow = true; me.receiveShadow = true; return me; }
-  function cyl(r, h, m, seg = 24) { const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), m); me.castShadow = true; return me; }
-
   function buildBot3D(b) {
-    const def = b.def, isPlayer = b.isPlayer, acc = accOf(b);
-    const g = new THREE.Group(); g.rotation.order = 'YXZ';
-    const accent = isPlayer ? hexNum(def.color) : 0xe5484d;
-    const mBase = mat(isPlayer ? 0x3b4652 : 0x4a2a2d), mAcc = mat(accent, { metalness: 0.2, roughness: 0.5 }), mDark = mat(0x0b0e11, { metalness: 0.1, roughness: 0.9 }), mSteel = mat(0xc9d1d9, { metalness: 0.9, roughness: 0.3 });
-    const parts = { g, mBase, wheels: [], top: [], weapon: [], spin: null, spinAxis: 'y', arm: null, armMode: acc, flip: null, hammer: null, dark: false };
-    for (const sd of [-1, 1]) { const w = cyl(13, 10, mDark, 20); w.rotation.x = Math.PI / 2; w.position.set(-8, 13, sd * 33); g.add(w); parts.wheels.push(w); }
-    if (def.weapon === 'wedge') {
-      const bb = box(44, 20, 58, mBase); bb.position.set(-8, 14, 0); g.add(bb);
-      const plate = box(50, 3, 60, mAcc); plate.position.set(24, 11, 0); plate.rotation.z = -0.42; g.add(plate); parts.weapon.push(plate);
-      const t1 = box(22, 2, 48, mAcc); t1.position.set(-19, 25, 0); g.add(t1); parts.top.push(t1);
-      const t2 = box(20, 2, 48, mAcc); t2.position.set(2, 25, 0); g.add(t2); parts.top.push(t2);
-    } else {
-      const bb = box(58, 20, 58, mBase); bb.position.set(0, 14, 0); g.add(bb);
-      const t1 = box(24, 2, 48, mAcc); t1.position.set(-12, 25, 0); g.add(t1); parts.top.push(t1);
-      const t2 = box(24, 2, 48, mAcc); t2.position.set(12, 25, 0); g.add(t2); parts.top.push(t2);
-    }
-    if (def.weapon === 'bar' || def.weapon === 'hdisc') {
-      const sp = new THREE.Group(); sp.position.set(def.reach, def.weapon === 'bar' ? 30 : 18, 0);
-      if (def.weapon === 'bar') { sp.add(box(def.wr * 2, 5, 9, mSteel)); sp.add(cyl(6, 8, mDark, 12)); const post = cyl(4, 12, mDark, 10); post.position.set(def.reach, 22, 0); g.add(post); }
-      else { sp.add(cyl(def.wr, 4, mSteel, 32)); for (const sgn of [1, -1]) { const t = box(12, 6, 10, mAcc); t.position.set(sgn * (def.wr - 5), 0, 0); sp.add(t); } }
-      g.add(sp); parts.spin = sp; parts.spinAxis = 'y'; parts.weapon.push(sp);
-    }
-    if (def.weapon === 'vdisc') {
-      const sp = new THREE.Group(); sp.position.set(def.reach, def.rad + 4, 0);
-      const disc = cyl(def.rad, def.ww, mSteel, 28); disc.rotation.x = Math.PI / 2; sp.add(disc);
-      for (const a of [0, Math.PI]) { const t = box(7, 7, def.ww + 2, mAcc); t.position.set(Math.cos(a) * def.rad, Math.sin(a) * def.rad, 0); sp.add(t); }
-      g.add(sp); parts.spin = sp; parts.spinAxis = 'z'; parts.weapon.push(sp);
-      for (const sd of [-1, 1]) { const arm = box(34, 6, 4, mBase); arm.position.set(def.reach - 14, def.rad + 4, sd * (def.ww / 2 + 4)); g.add(arm); }
-    }
-    if (acc === 'flipper') {
-      const pv = new THREE.Group(); pv.position.set(4, 27, 0);
-      const plate = box(46, 3, 54, mAcc); plate.position.set(23, 0, 0); pv.add(plate);
-      g.add(pv); parts.flip = pv; parts.weapon.push(pv);
-    }
-    if (acc === 'hammer') {
-      const pv = new THREE.Group(); pv.position.set(-8, 32, 0);
-      const arm = box(64, 5, 6, mSteel); arm.position.set(32, 0, 0); pv.add(arm);
-      const head = box(12, 18, 24, mAcc); head.position.set(64, -4, 0); pv.add(head);
-      g.add(pv); parts.hammer = pv; parts.weapon.push(pv);
-    }
-    if (acc === 'lift' || acc === 'srim') {
-      const pv = new THREE.Group();
-      if (acc === 'lift') { pv.position.set(-2, 28, 0); const a = box(36, 4, 12, mat(0x6b7886)); a.position.set(18, 0, 0); pv.add(a); }
-      else { pv.position.set(-22, 28, 0); const a = box(30, 4, 10, mat(0x6b7886)); a.position.set(-15, 0, 0); pv.add(a); }
-      g.add(pv); parts.arm = pv; parts.weapon.push(pv);
-    }
-    return parts;
+    const def = b.def;
+    return Robots3D.robot({
+      arma: def.weapon, acc: accOf(b), reach: def.reach, wr: def.wr, rad: def.rad, ww: def.ww,
+      color: b.isPlayer ? def.color : '#c3272d', // rojo de pintura (algo más oscuro que el del interfaz)
+      blindaje: b.isPlayer ? def.armorId : (def.hp >= 120 ? 'heavy' : 'medium'),
+      traccion: b.isPlayer ? def.driveId : (def.grip >= 1.2 ? 'torque' : 'normal'),
+      nombre: def.name, rival: !b.isPlayer
+    });
   }
-  function stripeTexture() {
-    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 32;
-    const f = cv.getContext('2d'); f.fillStyle = '#151a1f'; f.fillRect(0, 0, 128, 32);
-    f.strokeStyle = '#f2b705'; f.lineWidth = 9;
-    for (let i = -32; i < 160; i += 26) { f.beginPath(); f.moveTo(i, 0); f.lineTo(i + 32, 32); f.stroke(); }
-    const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; return t;
-  }
-  function makePoints(color, size, opacity, max, additive) {
+  function makePoints(color, size, opacity, max, additive, map) {
     const geo = new THREE.BufferGeometry(); const pos = new Float32Array(max * 3);
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const m = new THREE.PointsMaterial({ color, size, transparent: true, opacity, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
+    const m = new THREE.PointsMaterial({ color, size, map, transparent: true, opacity, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !additive });
+    m.color.convertSRGBToLinear(); if (additive) m.color.multiplyScalar(2.4);
     const pts = new THREE.Points(geo, m); pts.frustumCulled = false;
     return { pts, geo, pos, max };
   }
+  // chispas: trazos cortos y calientes en la dirección en la que salen
+  function makeSparks(max) {
+    const geo = new THREE.BufferGeometry(), pos = new Float32Array(max * 6), col = new Float32Array(max * 6);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    l.frustumCulled = false;
+    return { l, geo, pos, col, max };
+  }
   function init3D() {
     if (three) return true;
-    if (!window.THREE) return false;
+    if (!window.THREE || !window.Robots3D) return false;
     try {
-      const renderer = new THREE.WebGLRenderer({ canvas: c3d, antialias: true });
-      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      const alta = Robots3D.ALTA;
+      const renderer = new THREE.WebGLRenderer({ canvas: c3d, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(alta ? 2 : 1.5, window.devicePixelRatio || 1));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0d1115);
-      scene.fog = new THREE.Fog(0x0d1115, 1100, 2200);
-      const cam = new THREE.PerspectiveCamera(55, 1, 1, 4000);
-      scene.add(new THREE.HemisphereLight(0xdfe8f0, 0x1a1f24, 0.75));
-      const sun = new THREE.DirectionalLight(0xffffff, 0.85);
-      sun.position.set(-260, 620, 320); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-      Object.assign(sun.shadow.camera, { left: -460, right: 460, top: 460, bottom: -460, near: 10, far: 1600 });
-      scene.add(sun);
-      if (!floor) buildFloor();
-      const ftex = new THREE.CanvasTexture(floor); ftex.anisotropy = 4;
-      const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, W), new THREE.MeshStandardMaterial({ map: ftex, roughness: 0.85, metalness: 0.3 }));
-      fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl);
-      const pit = new THREE.Mesh(new THREE.BoxGeometry(PIT.w - 4, 80, PIT.h - 4), mat(0x020304, { roughness: 1, metalness: 0 }));
-      pit.position.set(PIT.x + PIT.w / 2 - 400, -39.5, PIT.y + PIT.h / 2 - 400); scene.add(pit);
-      const st = stripeTexture(); st.repeat.set(12, 1);
-      const wm = new THREE.MeshStandardMaterial({ map: st, roughness: 0.7, metalness: 0.2 });
-      const wh = 36;
-      for (const [w, d, x, z] of [[W, WALL, 0, -400 + WALL / 2], [W, WALL, 0, 400 - WALL / 2], [WALL, W, -400 + WALL / 2, 0], [WALL, W, 400 - WALL / 2, 0]]) { const m = box(w, wh, d, wm); m.position.set(x, wh / 2, z); scene.add(m); }
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(W, 240, W), new THREE.MeshBasicMaterial({ color: 0x9fc3e6, transparent: true, opacity: 0.05, side: THREE.BackSide, depthWrite: false }));
-      glass.position.y = 120; scene.add(glass);
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W, 240, W)), new THREE.LineBasicMaterial({ color: 0x3a4652 }));
-      edges.position.y = 120; scene.add(edges);
-      const pSpark = makePoints(0xffc94a, 5, 1, 400, true);
-      const pSmoke = makePoints(0x7a8189, 34, 0.32, 300, false);
-      const pSmokeD = makePoints(0x1e2023, 38, 0.45, 300, false);
-      const pFire = makePoints(0xff7a1a, 22, 0.85, 200, true);
-      for (const P of [pSpark, pSmoke, pSmokeD, pFire]) scene.add(P.pts);
-      three = { renderer, scene, cam, ftex, pSpark, pSmoke, pSmokeD, pFire, pBot: null, oBot: null, debrisMesh: new Map(), dmats: {}, camPos: new THREE.Vector3(0, 500, 600), look: new THREE.Vector3() };
+      scene.background = new THREE.Color(0x0b0d11);
+      scene.fog = new THREE.Fog(0x0b0d11, 1300, 2700);
+      scene.environment = Robots3D.entorno(renderer);
+      const cam = new THREE.PerspectiveCamera(55, 1, 2, 5000);
+      // focos del techo: uno principal con sombras y relleno frío; el entorno pone los reflejos
+      scene.add(new THREE.HemisphereLight(0xcfd8e3, 0x202326, 0.22));
+      const sun = new THREE.DirectionalLight(0xfff3e4, 1.8);
+      sun.position.set(-240, 700, 260); sun.castShadow = true;
+      const sm = alta ? 2048 : 1024; sun.shadow.mapSize.set(sm, sm); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
+      Object.assign(sun.shadow.camera, { left: -440, right: 440, top: 440, bottom: -440, near: 100, far: 1500 });
+      scene.add(sun, sun.target);
+      const fill = new THREE.DirectionalLight(0xbcd0ff, 0.3); fill.position.set(320, 380, -300); scene.add(fill);
+      const ar = Robots3D.arena(scene, renderer, { W, WALL, PIT, peligro: COL.hazard });
+      // sombra de contacto suave bajo cada robot (lo "pega" al suelo)
+      const cc = document.createElement('canvas'); cc.width = cc.height = 128;
+      const cg = cc.getContext('2d'), gr = cg.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(0,0,0,.8)'); gr.addColorStop(.5, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); cg.fillStyle = gr; cg.fillRect(0, 0, 128, 128);
+      const ctex = new THREE.CanvasTexture(cc);
+      const sombras = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ctex, color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; scene.add(m); return m; });
+      const tx = Robots3D.particulas();
+      const chispas = makeSparks(400);
+      const pSmoke = makePoints(0x8a9098, 40, 0.4, 300, false, tx.humo);
+      const pSmokeD = makePoints(0x222427, 46, 0.6, 300, false, tx.humo);
+      const pFire = makePoints(0xff7a1a, 26, 0.9, 200, true, tx.fuego);
+      scene.add(chispas.l, pSmoke.pts, pSmokeD.pts, pFire.pts);
+      three = { renderer, scene, cam, ar, chispas, pSmoke, pSmokeD, pFire, sombras, pBot: null, oBot: null, debrisMesh: new Map(), camPos: new THREE.Vector3(0, 500, 600), look: new THREE.Vector3() };
       rebuildBots3D();
       resize3D();
       return true;
-    } catch (e) { three = null; return false; }
+    } catch (e) { console.error(e); three = null; return false; }
   }
   function rebuildBots3D() {
     if (!three) return;
-    if (three.pBot) three.scene.remove(three.pBot.g);
-    if (three.oBot) three.scene.remove(three.oBot.g);
+    for (const k of ['pBot', 'oBot']) if (three[k]) { three.scene.remove(three[k].g); three[k].liberar(); }
     three.pBot = buildBot3D(game.p); three.oBot = buildBot3D(game.o);
     three.scene.add(three.pBot.g); three.scene.add(three.oBot.g);
   }
   function clearDebris3D() {
     if (!three) return;
-    for (const m of three.debrisMesh.values()) three.scene.remove(m);
+    for (const m of three.debrisMesh.values()) { three.scene.remove(m); m.liberar(); }
     three.debrisMesh.clear();
   }
   function resize3D() {
@@ -1290,7 +1250,7 @@ pre.code { margin: 0; font-family: var(--font-mono); font-size: 11.5px; line-hei
     three.renderer.setSize(r.width, r.height, false);
     three.cam.aspect = r.width / r.height; three.cam.updateProjectionMatrix();
   }
-  function syncBot3D(b, parts) {
+  function syncBot3D(b, parts, dt, sombra) {
     const g = parts.g;
     // un rival repuesto (practica libre) necesita piezas nuevas
     if (parts.dark && !b.destroyed) { rebuildBots3D(); return; }
@@ -1301,7 +1261,7 @@ pre.code { margin: 0; font-family: var(--font-mono); font-size: 11.5px; line-hei
     g.rotation.y = -b.a; g.rotation.x = (b.inverted ? Math.PI : 0) + extra; g.scale.setScalar(s);
     if (b.destroyed && !parts.dark) {
       parts.dark = true;
-      parts.mBase.color.setHex(0x1c1f22);
+      parts.destruir();
       for (const w of parts.wheels) w.visible = false;
       for (const w of parts.weapon) w.visible = false;
       for (const t of parts.top) t.visible = false;
@@ -1313,6 +1273,13 @@ pre.code { margin: 0; font-family: var(--font-mono); font-size: 11.5px; line-hei
     if (parts.arm) parts.arm.rotation.z = parts.armMode === 'lift' ? (game.servoReal / 180) * 1.0 : -(game.servoReal / 180) * 1.6;
     if (parts.flip) parts.flip.rotation.z = flipAngle(b);
     if (parts.hammer) parts.hammer.rotation.z = hammerAngle(b);
+    parts.anim(b, dt);
+    // sombra de contacto: se aclara y se agranda al despegarse del suelo
+    const alt = Math.max(0, b.z);
+    sombra.visible = b.fall <= 0 && !inPit(b.x, b.y);
+    sombra.position.set(g.position.x, 0.3, g.position.z); sombra.rotation.z = b.a;
+    sombra.material.opacity = 0.75 * Math.max(0, 1 - alt / 80);
+    sombra.scale.set(96 * (1 + alt / 140), 84 * (1 + alt / 140), 1);
   }
   function fillPoints(P, list, fn) {
     const n = Math.min(P.max, list.length);
@@ -1323,30 +1290,38 @@ pre.code { margin: 0; font-family: var(--font-mono); font-size: 11.5px; line-hei
     const T = three;
     for (const d of debris) {
       let m = T.debrisMesh.get(d.id);
-      if (d.gone) { if (m) { T.scene.remove(m); T.debrisMesh.delete(d.id); } continue; }
-      if (!m) {
-        if (!T.dmats[d.color]) T.dmats[d.color] = mat(d.kind === 'wheel' ? 0x0b0e11 : (d.color.startsWith('#') ? hexNum(d.color) : 0x888888), { roughness: 0.6 });
-        m = d.kind === 'wheel' ? cyl(13, 10, T.dmats[d.color], 16) : box(d.w, 3, d.l, T.dmats[d.color]);
-        if (d.kind === 'weapon') m = box(d.w, 5, d.l, T.dmats[d.color]);
-        T.scene.add(m); T.debrisMesh.set(d.id, m);
-      }
-      m.position.set(d.x - 400, d.h + (d.kind === 'wheel' ? 5 : 1.5), d.y - 400);
-      m.rotation.set(d.kind === 'wheel' ? Math.PI / 2 + d.tilt : d.tilt, -d.a, 0);
+      if (d.gone) { if (m) { T.scene.remove(m); m.liberar(); T.debrisMesh.delete(d.id); } continue; }
+      if (!m) { m = Robots3D.pieza(d.kind, d.color, d.w, d.l); T.scene.add(m); T.debrisMesh.set(d.id, m); }
+      if (d.kind === 'wheel') { m.position.set(d.x - 400, d.h + 4.6, d.y - 400); m.rotation.set(Math.PI / 2 + d.tilt, 0, d.a); }
+      else { m.position.set(d.x - 400, d.h + (d.kind === 'weapon' ? 2.4 : 1), d.y - 400); m.rotation.set(d.tilt, -d.a, 0); }
     }
   }
   function draw3D(dt) {
     const T = three, p = game.p;
-    syncBot3D(p, T.pBot); syncBot3D(game.o, T.oBot);
+    syncBot3D(p, T.pBot, dt, T.sombras[0]); syncBot3D(game.o, T.oBot, dt, T.sombras[1]);
     syncDebris3D();
     const px = p.x - 400, pz = p.y - 400, dx = Math.cos(p.a), dz = Math.sin(p.a);
     let pos, look;
-    if (S.cam === 'chase') { pos = new THREE.Vector3(px - dx * 190, 130 + p.z * 0.5, pz - dz * 190); look = new THREE.Vector3(px + dx * 70, 10 + p.z * 0.5, pz + dz * 70); }
+    if (S.cam === 'chase') {
+      pos = new THREE.Vector3(px - dx * 190, 130 + p.z * 0.5, pz - dz * 190); look = new THREE.Vector3(px + dx * 70, 10 + p.z * 0.5, pz + dz * 70);
+      // la cámara no sale de la arena (fuera estarían los postes y el policarbonato): si choca con el muro, sube
+      const lim = 400 - WALL - 16, cx = Math.max(-lim, Math.min(lim, pos.x)), cz = Math.max(-lim, Math.min(lim, pos.z));
+      pos.y += Math.hypot(pos.x - cx, pos.z - cz) * 0.75; pos.x = cx; pos.z = cz;
+    }
     else if (S.cam === 'driver') { pos = new THREE.Vector3(0, 470, 700); look = new THREE.Vector3(0, 0, 40); }
     else { pos = new THREE.Vector3(0, 880, 1); look = new THREE.Vector3(0, 0, 0); }
     const k = S.cam === 'chase' ? Math.min(1, dt * 5) : 1;
     T.camPos.lerp(pos, k); T.look.lerp(look, k);
     T.cam.position.copy(T.camPos); T.cam.lookAt(T.look);
-    fillPoints(T.pSpark, sparks, (s, a, i) => { a[i] = s.x - 400; a[i + 1] = s.h + 4; a[i + 2] = s.y - 400; });
+    // chispas: punta blanca y cola naranja que se apagan con la vida
+    const C = T.chispas, n = Math.min(C.max, sparks.length);
+    for (let i = 0; i < n; i++) {
+      const s = sparks[i], j = i * 6, f = Math.min(1, s.life * 2.6), x = s.x - 400, y = s.h + 4, z = s.y - 400;
+      C.pos[j] = x; C.pos[j + 1] = y; C.pos[j + 2] = z;
+      C.pos[j + 3] = x - s.vx * 0.03; C.pos[j + 4] = y - s.vh * 0.03; C.pos[j + 5] = z - s.vy * 0.03;
+      C.col[j] = 4 * f; C.col[j + 1] = 3.2 * f; C.col[j + 2] = 1.8 * f; C.col[j + 3] = 1.4 * f; C.col[j + 4] = 0.35 * f; C.col[j + 5] = 0.04 * f;
+    }
+    C.geo.attributes.position.needsUpdate = true; C.geo.attributes.color.needsUpdate = true; C.geo.setDrawRange(0, n * 2);
     const light = smoke.filter(s => !s.dark), dark = smoke.filter(s => s.dark);
     fillPoints(T.pSmoke, light, (s, a, i) => { a[i] = s.x - 400; a[i + 1] = s.h; a[i + 2] = s.y - 400; });
     fillPoints(T.pSmokeD, dark, (s, a, i) => { a[i] = s.x - 400; a[i + 1] = s.h; a[i + 2] = s.y - 400; });

@@ -115,6 +115,7 @@
     </div>
     <div class="pie-legal">
       <span>© ${new Date().getFullYear()} Uni-Makers EPSE · Club de mecatrónica</span>
+      ${document.getElementById("escena3d") ? `<span>La Tierra: NASA Blue Marble · luces a partir de <a href="https://www.geonames.org" rel="noopener">GeoNames</a> (CC BY 4.0)</span>` : ""}
       <span>Construye. Compite. Despega.</span>
     </div>
     <div class="pie-gigante" aria-hidden="true">Uni-Makers</div>`;

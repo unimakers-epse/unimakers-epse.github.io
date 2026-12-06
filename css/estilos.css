@@ -321,6 +321,7 @@ h1, h2, h3, h4 { margin: 0 0 .45em; line-height: 1.05; text-wrap: balance; font-
 .redes a:hover { background: var(--naranja); border-color: var(--naranja); color: #000; }
 .redes svg { width: 18px; height: 18px; }
 .pie-legal { max-width: var(--ancho); margin: 0 auto; padding: 1.4rem max(5vw, 18px) 2rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; color: var(--tinta-3); font-size: .88rem; border-top: 1px solid var(--linea); }
+.pie-legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .pie-gigante { font-weight: 900; font-stretch: 125%; text-transform: uppercase; font-size: 10.8vw; line-height: .8; color: transparent; -webkit-text-stroke: 1px var(--linea-2); text-align: center; white-space: nowrap; user-select: none; padding-bottom: .05em; margin-bottom: -.12em; }
 
 /* ---------- Animaciones al bajar ---------- */

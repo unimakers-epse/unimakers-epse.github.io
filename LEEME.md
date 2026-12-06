@@ -19,6 +19,7 @@ web-club/
 │   ├── robots.html       las categorías y «De la salida a la meta»: el velocista baja por la pantalla y explica las competiciones
 │   └── globo.html        pico balloon (idea en estudio)
 ├── simuladores/arena.html  la arena de combate del club
+├── simuladores/robots3d.js  los robots, la arena y la luz de la vista 3D (todo generado por código: chasis, ruedas, armas, electrónica, chapa del suelo)
 ├── js/datos.js           ★ ENLACES, COMPETICIONES y PATROCINADORES ★
 ├── js/comun.js           menú, pie y animaciones (compartido)
 ├── js/modelos.js         modelos 3D propios: CubeSat, cohete (sólido o híbrido), velocista, minisumo, kits y protoboard (al pasar el ratón se abren y dicen el nombre de cada pieza)
@@ -34,11 +35,13 @@ web-club/
 ├── img/modelos/          imágenes de los modelos 3D (se generan con herramientas/render.html)
 ├── img/kits/             imágenes de los kits de la tienda
 ├── img/torque/           capturas de TORQUE, el juego del club (próximamente en Steam)
-├── img/tierra/           texturas de la Tierra (generadas por ordenador, no son fotos)
+├── img/tierra/           texturas de la Tierra: NASA Blue Marble (dominio público), luces de ciudades a partir de GeoNames (CC BY 4.0) y nubes generadas por ordenador
 └── herramientas/render.html  herramienta interna para regenerar las imágenes de img/modelos
 ```
 
-Los modelos 3D son **ilustraciones** para explicar cómo es un cohete, un CubeSat o un minisumo. En la web se dice siempre que no son el diseño final.
+Los modelos 3D son **ilustraciones** para explicar cómo es un cohete, un CubeSat o un minisumo. En la web se dice siempre que no son el diseño final. Los robots de la arena 3D también son ilustraciones: se montan con las medidas del simulador (arma, alcance, blindaje y ruedas que elijas en el taller), no copian ningún robot real.
+
+**Créditos de las imágenes de la Tierra:** NASA Earth Observatory, *Blue Marble: Next Generation* (dominio público). Las luces nocturnas se calculan con las ciudades y poblaciones de [GeoNames](https://www.geonames.org) (licencia CC BY 4.0). Las nubes no son de un día concreto.
 
 ## Cómo actualizar
 
