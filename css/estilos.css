@@ -118,6 +118,10 @@ h1, h2, h3, h4 { margin: 0 0 .45em; line-height: 1.05; text-wrap: balance; font-
 #escena3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
 .portada::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(7,8,11,.82) 0, rgba(7,8,11,.25) 55%, transparent 75%), linear-gradient(0deg, var(--fondo) 0, transparent 30%); }
 .portada .dentro { position: relative; z-index: 2; max-width: var(--ancho); width: 100%; margin: 0 auto; }
+/* En móvil la Tierra queda debajo del texto: velo más suave para que se vea */
+@media (max-width: 760px) {
+  .portada::before { background: linear-gradient(0deg, var(--fondo) 0, rgba(7,8,11,.6) 16%, transparent 42%), linear-gradient(90deg, rgba(7,8,11,.55) 0, rgba(7,8,11,.2) 70%, rgba(7,8,11,.1)); }
+}
 .portada h1 { margin-bottom: .3em; }
 .portada h1 .linea-t { display: block; overflow: hidden; }
 .portada h1 .linea-t > span { display: inline-block; transform: translateY(105%); animation: subir 1s var(--ease) forwards; }
@@ -301,6 +305,9 @@ h1, h2, h3, h4 { margin: 0 0 .45em; line-height: 1.05; text-wrap: balance; font-
 .pie { position: relative; background: var(--fondo); border-top: 1px solid var(--linea); overflow: hidden; }
 .pie-cta { padding: clamp(64px, 10vw, 140px) max(5vw, 18px) clamp(48px, 6vw, 80px); max-width: var(--ancho); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 3rem; align-items: end; }
 .pie-cta h2 { font-size: clamp(2.4rem, 6.2vw, 6rem); font-weight: 900; font-stretch: 125%; text-transform: uppercase; line-height: .95; margin: 0; }
+/* «HABLEMOS» es una sola palabra: su tamaño sale del ancho de su columna para que nunca la desborde */
+.pie-cta > div:first-child { container-type: inline-size; min-width: 0; }
+@supports (width: 1cqi) { .pie-cta h2 { font-size: clamp(2.2rem, 10.2cqi, 6rem); } }
 .pie-cta h2 a { color: inherit; text-decoration: none; background: linear-gradient(var(--naranja), var(--naranja)) 0 100% / 0 6px no-repeat; transition: background-size .5s var(--ease); }
 .pie-cta h2 a:hover { background-size: 100% 6px; }
 .pie-columnas { max-width: var(--ancho); margin: 0 auto; padding: 2.5rem max(5vw, 18px); display: grid; grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)); gap: 2rem; border-top: 1px solid var(--linea); }

@@ -189,6 +189,33 @@
   }, { threshold: 0.14, rootMargin: "0px 0px -6% 0px" });
   document.querySelectorAll(".rv, .dibujar, [data-contar]").forEach((el) => obs.observe(el));
 
+  /* ---------- Títulos que no caben ----------
+     Los títulos grandes van en mayúsculas y letra ancha, y una palabra larga
+     («ESTRATOSFÉRICO», «PATROCINADORES») no se puede partir. Si una palabra no cabe
+     en el ancho de su columna, se reduce el tamaño de ese título lo justo para que
+     quepa, en cualquier pantalla. Se recalcula al cambiar el tamaño y al cargar las fuentes. */
+  {
+    const sel = "h1, h2, h3, .titulo-xl, .titulo-l, .cifra, .datos-clave strong";
+    const titulos = [...new Set(document.querySelectorAll(sel))];
+    const encajar = (el) => {
+      el.style.fontSize = "";
+      const ancho = el.clientWidth;
+      if (!ancho) return;
+      for (let i = 0; i < 10 && el.scrollWidth > ancho + 1; i++) {
+        const fs = parseFloat(getComputedStyle(el).fontSize);
+        el.style.fontSize = Math.max(11, fs * Math.max(.7, ancho / el.scrollWidth * .985)) + "px";
+      }
+    };
+    const todos = () => titulos.forEach(encajar);
+    let pend = 0;
+    const ro = new ResizeObserver((entradas) => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; entradas.forEach((e) => encajar(e.target)); }); });
+    titulos.forEach((t) => ro.observe(t));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(todos);
+    addEventListener("load", todos);
+    todos();
+    window.encajarTitulos = (raizEl = document) => raizEl.querySelectorAll(sel).forEach(encajar);
+  }
+
   /* ---------- Scroll: cabecera, barra de progreso, hoja de ruta, subnav ---------- */
   const ruta = document.querySelector(".ruta");
   const prog = ruta && ruta.querySelector(".progreso");
