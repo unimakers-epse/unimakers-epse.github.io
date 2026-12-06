@@ -346,7 +346,7 @@ h1, h2, h3, h4 { margin: 0 0 .45em; line-height: 1.05; text-wrap: balance; font-
   .pie-columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .merch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* Menú desplegable: a partir de 1100px los 6 enlaces + logo ya no caben en una línea */
+/* Menú desplegable: por debajo de 1100px los 7 enlaces + logo ya no caben en una línea */
 @media (max-width: 1100px) {
   .menu-boton { display: block; position: relative; z-index: 2; }
   .cabecera .marca { position: relative; z-index: 2; }
@@ -928,3 +928,46 @@ h1, h2, h3, h4 { margin: 0 0 .45em; line-height: 1.05; text-wrap: balance; font-
 @media (max-width: 900px) { .torque-dentro { grid-template-columns: minmax(0, 1fr); } .torque-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .steam-chip { margin-bottom: 1.2rem; }
 .proyecto .ilustracion img:not(.robot-tarjeta) { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; }
+
+/* ---------- TORQUE: página de la demo (torque/index.html) ---------- */
+.torque.torque-pagina { padding-top: clamp(130px, 15vw, 190px); }
+.torque-pagina .torque-dentro { grid-template-columns: minmax(0, 1fr); }
+.torque-pagina .torque-texto { max-width: 780px; }
+.torque-texto .botones { margin-top: 1.6rem; }
+.banda.demo-zona { padding-block: clamp(40px, 5vw, 72px); }
+/* El marco mantiene 16:9 y cabe entero en la ventana, bajo la cabecera */
+.demo-marco, .demo-barra { width: min(100%, calc((100svh - 120px) * 16 / 9)); margin-inline: auto; }
+.demo-marco { position: relative; aspect-ratio: 16 / 9; min-height: 200px; border-radius: 14px; overflow: hidden; border: 1px solid var(--linea-2); background: #08090b; box-shadow: 0 40px 80px -40px rgba(0,0,0,.9); }
+.demo-marco iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #08090b; }
+.demo-arranque { position: absolute; inset: 0; display: grid; place-items: end start; padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem) clamp(1.6rem, 3.6vw, 2.6rem); color: var(--tinta); text-decoration: none; isolation: isolate; }
+.demo-arranque img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform 1.6s var(--ease); }
+.demo-arranque::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(7,8,11,.8), rgba(7,8,11,.05) 55%); }
+.demo-arranque::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: repeating-linear-gradient(-45deg, #f2b705 0 14px, #121316 14px 28px); }
+.demo-arranque:hover img { transform: scale(1.04); }
+.demo-arranque:hover .jugar-boton { transform: scale(1.1); }
+.demo-arranque .jugar { padding: .9rem 1.6rem .9rem .9rem; border-radius: 99px; border: 1px solid var(--linea-2); background: rgba(7,8,11,.78); }
+.demo-barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem 2rem; margin-top: 1.2rem; }
+.demo-barra .fuente { margin: 0; flex: 1 1 22em; }
+.demo-barra .boton { min-height: 42px; padding: .5rem 1.1rem; font-size: .95rem; }
+.demo-comparar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 3vw, 2rem); }
+.demo-lista { border: 1px solid var(--linea-2); border-radius: 12px; padding: clamp(1.4rem, 3vw, 2.2rem); background: var(--panel); }
+.demo-lista.completo { border-color: rgba(253,114,9,.45); background: linear-gradient(160deg, rgba(253,114,9,.1), var(--panel) 55%); }
+.demo-lista h3 { font-size: clamp(1.3rem, 2.2vw, 1.7rem); font-stretch: 125%; text-transform: uppercase; margin-bottom: 1.2rem; }
+.demo-lista ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+.demo-lista li { display: grid; gap: .15rem; padding-top: 1rem; border-top: 1px solid var(--linea); }
+.demo-lista li:first-child { padding-top: 0; border-top: 0; }
+.demo-lista b { font-weight: 800; }
+.demo-lista.completo b { color: var(--naranja-2); }
+.demo-lista span { color: var(--tinta-2); font-size: .95rem; }
+.demo-controles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.demo-controles article { border: 1px solid var(--linea-2); border-radius: 12px; padding: 1.4rem; background: var(--panel); }
+.demo-controles h3 { font-size: 1.15rem; color: var(--naranja); margin-bottom: .9rem; }
+.demo-controles ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .7rem; color: var(--tinta-2); font-size: .95rem; }
+kbd { display: inline-block; min-width: 1.7em; padding: 0 .4rem; border: 1px solid var(--linea-2); border-bottom-width: 2px; border-radius: 5px; background: #1a1e27; color: var(--tinta); font: 700 .8rem/1.6 var(--fuente); text-align: center; white-space: nowrap; }
+@media (max-width: 1000px) { .demo-controles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .demo-comparar, .demo-controles { grid-template-columns: minmax(0, 1fr); }
+  .demo-arranque .jugar { font-size: 1.05rem; padding: .6rem 1.1rem .6rem .6rem; column-gap: .7rem; }
+  .demo-arranque .jugar-boton { width: 50px; height: 50px; }
+  .demo-arranque .jugar-boton::after { border-left-width: 15px; border-top-width: 9px; border-bottom-width: 9px; }
+}

@@ -19,6 +19,8 @@ web-club/
 │   ├── robots.html       las categorías y «De la salida a la meta»: el velocista baja por la pantalla y explica las competiciones
 │   └── globo.html        pico balloon (idea en estudio)
 ├── simuladores/arena.html  la arena de combate del club
+├── torque/index.html     TORQUE, el juego del club: la demo jugable, sus controles y qué trae frente al juego completo
+├── torque/demo/index.html  la demo del juego (un solo archivo; se genera desde el proyecto de TORQUE, no se edita a mano)
 ├── simuladores/robots3d.js  los robots, la arena y la luz de la vista 3D (todo generado por código: chasis, ruedas, armas, electrónica, chapa del suelo)
 ├── js/datos.js           ★ ENLACES, COMPETICIONES y PATROCINADORES ★
 ├── js/comun.js           menú, pie y animaciones (compartido)
@@ -30,11 +32,12 @@ web-club/
 ├── js/tienda.js          fichas y filtros de la tienda
 ├── js/fisica.js          laboratorios de fisica.html (Tsiolkovski, BATES, vuelo, órbita, enlace, PID)
 ├── js/visor-proyecto.js  visores 3D de las páginas de proyecto (girar, abrir por piezas, cambiar opciones)
+├── js/torque-demo.js     carga la demo de TORQUE dentro de su página al pulsar «Jugar» (en el móvil la abre a pantalla completa)
 ├── js/vendor/three.min.js  librería 3D (three.js r128)
 ├── css/estilos.css       colores y diseño (variables al principio)
 ├── img/modelos/          imágenes de los modelos 3D en WebP (se generan con herramientas/render.html)
 ├── img/kits/             imágenes de los kits de la tienda (WebP, mismo método)
-├── img/torque/           capturas de TORQUE, el juego del club (próximamente en Steam)
+├── img/torque/           capturas de TORQUE hechas con el propio juego (portada, combate, robots, taller, demo y la imagen para compartir)
 ├── img/tierra/           texturas de la Tierra: NASA Blue Marble (dominio público), luces de ciudades a partir de GeoNames (CC BY 4.0) y nubes generadas por ordenador
 └── herramientas/render.html  herramienta interna para regenerar las imágenes de img/modelos, img/kits y la vista cenital del velocista
 ```
@@ -50,7 +53,8 @@ Los modelos 3D son **ilustraciones** para explicar cómo es un cohete, un CubeSa
 - **Decisiones de los proyectos:** cuando decidáis motor, altura, tamaño o misión, cambiad las secciones «Por decidir» de `proyectos/euroc.html` y `proyectos/fys.html`.
 - **Patrocinadores:** logo en `img/patrocinadores/` y entrada en `PATROCINADORES`.
 - **Kits:** `KITS` en `js/kits.js`. Cada kit tiene su modelo 3D en `js/modelos.js`.
-- **TORQUE:** la banda de la portada (`index.html#torque`). Cuando salga en Steam, cambiad «Próximamente» por el enlace a la tienda.
+- **TORQUE:** la banda de la portada (`index.html#torque`) y su página `torque/index.html`. Cuando salga en Steam, cambiad «Próximamente» por el enlace a la tienda en los dos sitios.
+- **Demo de TORQUE:** en el proyecto del juego, `python3 build.py` genera `dist/demo/index.html`; copiadlo encima de `torque/demo/index.html` y subid el cambio. La demo guarda su progreso aparte del juego completo. Si añadís o quitáis robots, arenas o pistas de la demo (`DEMO_SET` en `src/01_core.js`), cambiad también los textos de `torque/index.html`.
 - **Guía de fondo:** recorre las `<section>` de la portada por los márgenes; solo aparece en pantallas anchas.
 
 ## Pendiente de decidir por el club

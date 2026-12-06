@@ -24,6 +24,7 @@
     ["robots", "proyectos/robots.html", "Robots"],
     ["competiciones", "competiciones.html", "Competiciones"],
     ["fisica", "fisica.html", "Para curiosos"],
+    ["torque", "torque/index.html", "TORQUE"],
     ["patrocina", "patrocina.html", "Patrocina"],
   ];
   const cab = document.createElement("header");
@@ -100,7 +101,7 @@
           <li><a href="${raiz}competiciones.html">Competiciones</a></li>
           <li><a href="${raiz}tienda.html">Kits y tienda</a></li>
           <li><a href="${raiz}fisica.html">Para los más curiosos</a></li>
-          <li><a href="${raiz}index.html#torque">TORQUE, el juego</a></li>
+          <li><a href="${raiz}torque/index.html">TORQUE, demo jugable</a></li>
           <li><a href="${esc(E.inscripcion)}" target="_blank" rel="noopener">Inscripción</a></li>
         </ul>
       </div>

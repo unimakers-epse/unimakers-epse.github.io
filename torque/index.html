@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TORQUE · Demo jugable · Uni-Makers EPSE</title>
+  <meta name="description" content="Juega gratis en el navegador a la demo de TORQUE, el videojuego de robots de competición de Uni-Makers EPSE: combate, minisumo, velocista y siguelíneas.">
+  <meta property="og:image" content="https://unimakers-epse.github.io/img/torque/compartir.jpg">
+  <meta name="theme-color" content="#07080b">
+  <link rel="icon" href="../img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/estilos.css">
+</head>
+<body data-raiz="../" data-pagina="torque">
+<main>
+  <section class="torque torque-pagina">
+    <div class="torque-fondo" aria-hidden="true"><img src="../img/torque/portada.jpg" alt=""></div>
+    <div class="dentro torque-dentro">
+      <div class="torque-texto">
+        <p class="migas rv"><a href="../index.html#torque">El juego del club</a> / Demo</p>
+        <span class="steam-chip rv"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="15.5" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.5" cy="15.5" r="2.2" fill="currentColor"/><path d="M1.5 13.5l7 2 6-6" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>Próximamente en Steam</span>
+        <h1 class="torque-titulo rv" style="--i:1">TORQUE<span>Demo jugable</span></h1>
+        <p class="lead rv" style="--i:2">Prueba gratis una parte de TORQUE en el navegador, sin instalar nada. La demo trae las cuatro modalidades del juego con seis robots, una arena y dos pistas.</p>
+        <ul class="torque-datos rv" style="--i:3">
+          <li><strong>4</strong><span>modalidades: combate, minisumo, velocista y siguelíneas</span></li>
+          <li><strong>6</strong><span>robots de los 14 del juego</span></li>
+          <li><strong>1</strong><span>arena: El Taller</span></li>
+          <li><strong>2</strong><span>pistas: Óvalo y Clásica</span></li>
+        </ul>
+        <div class="botones rv" style="--i:4"><a class="boton" href="#jugar" data-flecha>Jugar ahora</a><a class="boton hueco" href="#controles">Ver los controles</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="banda panel demo-zona">
+    <div class="dentro">
+      <div class="demo-marco" id="jugar">
+        <a class="demo-arranque" id="demo-arranque" href="demo/index.html">
+          <img src="../img/torque/demo.jpg" alt="" loading="lazy" width="1400" height="788">
+          <span class="jugar"><span class="jugar-boton" aria-hidden="true"></span>Jugar a la demo<small>Gratis y sin instalar nada</small></span>
+        </a>
+      </div>
+      <div class="demo-barra">
+        <p class="fuente">Haz clic dentro del juego para que responda al teclado. En el móvil la demo se abre a pantalla completa: ponlo en horizontal.</p>
+        <div class="botones">
+          <button class="boton hueco" type="button" id="demo-pantalla">Pantalla completa</button>
+          <a class="boton hueco" href="demo/index.html" target="_blank" rel="noopener">Abrir en otra pestaña</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="banda" id="contenido">
+    <div class="dentro">
+      <div class="cabecera-seccion">
+        <div><p class="antetitulo rv">Qué trae</p><h2 class="titulo-l ancha rv" style="--i:1">Demo y juego completo</h2></div>
+        <p class="lead rv" style="--i:2">La demo es una muestra para que pruebes cómo se conduce y cómo pelea cada robot. Tu partida se guarda en este navegador, aparte de la del juego completo.</p>
+      </div>
+      <div class="demo-comparar">
+        <article class="demo-lista rv">
+          <h3>La demo</h3>
+          <ul>
+            <li><b>Las 4 modalidades</b><span>Combate, minisumo, velocista y siguelíneas</span></li>
+            <li><b>6 robots</b><span>La Cuña y El Tostador para combate, Chispa y Muro para minisumo, Rayo y Flecha para las pistas</span></li>
+            <li><b>1 arena</b><span>El Taller: sierras en la pared y un foso que se abre en el último minuto</span></li>
+            <li><b>2 pistas</b><span>Óvalo y Clásica</span></li>
+            <li><b>Partida rápida y 2 jugadores</b><span>Contra la IA con cuatro niveles de dificultad, o a dobles en la misma pantalla</span></li>
+          </ul>
+        </article>
+        <article class="demo-lista completo rv" style="--i:1">
+          <h3>El juego completo</h3>
+          <ul>
+            <li><b>La liga</b><span>Once eventos en cinco arenas que desbloquean robots y dan monedas</span></li>
+            <li><b>14 robots</b><span>Se suman Catapulta, Martillazo, La Radial, Trituradora, Dragón, Pulga, Oruga y Cometa</span></li>
+            <li><b>5 arenas y 4 pistas</b><span>La Fundición, la Cámara Criogénica, El Coliseo y El Desguace, y las pistas Esquinas y Ocho</span></li>
+            <li><b>Taller y garaje</b><span>Mejora motor, blindaje, ruedas, arma y turbo con tus monedas, y pinta tus robots</span></li>
+            <li><b>Programa tu robot</b><span>Escribe el código de un robot autónomo y míralo competir solo. Incluye laberinto</span></li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="banda panel" id="controles">
+    <div class="dentro">
+      <div class="cabecera-seccion">
+        <div><p class="antetitulo rv">Controles</p><h2 class="titulo-l ancha rv" style="--i:1">Cómo se juega</h2></div>
+        <p class="lead rv" style="--i:2">Con teclado, mando, ratón o pantalla táctil. Para jugar a dobles, compartid el teclado o usad un mando cada uno.</p>
+      </div>
+      <div class="demo-controles">
+        <article class="rv">
+          <h3>Teclado</h3>
+          <ul>
+            <li>Jugador 1: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> para moverte, <kbd>Espacio</kbd> para el arma y <kbd>Mayús</kbd> izquierda para el turbo</li>
+            <li>Jugador 2: flechas, <kbd>Intro</kbd> o <kbd>L</kbd> para el arma y <kbd>Mayús</kbd> derecha o <kbd>K</kbd> para el turbo</li>
+            <li><kbd>Esc</kbd> o <kbd>P</kbd> pausa, <kbd>V</kbd> cambia la vista 2D/3D y <kbd>F</kbd> pone la pantalla completa</li>
+          </ul>
+        </article>
+        <article class="rv" style="--i:1">
+          <h3>Mando</h3>
+          <ul>
+            <li>Stick izquierdo o cruceta para moverte, y gatillos para acelerar y frenar</li>
+            <li><kbd>A</kbd> o <kbd>RB</kbd> arma, <kbd>X</kbd> o <kbd>LB</kbd> turbo y <kbd>Start</kbd> pausa</li>
+            <li><kbd>Select</kbd> o <kbd>Y</kbd> cambia la vista. A dobles, un mando por jugador</li>
+          </ul>
+        </article>
+        <article class="rv" style="--i:2">
+          <h3>Ratón</h3>
+          <ul>
+            <li>Clic para elegir en los menús</li>
+            <li>En partida, mantén el clic izquierdo para ir hacia el puntero</li>
+            <li>Clic derecho para el arma</li>
+          </ul>
+        </article>
+        <article class="rv" style="--i:3">
+          <h3>Móvil</h3>
+          <ul>
+            <li>Joystick a la izquierda, donde pongas el dedo</li>
+            <li>Botones ARMA y TURBO a la derecha</li>
+            <li>Pausa arriba a la derecha. Juega en horizontal</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="banda clara" id="mas">
+    <div class="dentro dos">
+      <div>
+        <p class="antetitulo rv">El juego del club</p>
+        <h2 class="titulo-l ancha rv" style="--i:1">De simulador a videojuego</h2>
+      </div>
+      <div>
+        <p class="lead rv" style="--i:2">Hemos convertido nuestros simuladores en un videojuego. Lo publicaremos en Steam e itch.io; cuando tenga fecha, la pondremos aquí.</p>
+        <div class="botones rv" style="--i:3"><a class="boton" href="../proyectos/robots.html" data-flecha>Nuestros robots</a><a class="boton hueco" href="../patrocina.html">Patrocina el club</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="../js/datos.js"></script>
+<script src="../js/comun.js"></script>
+<script src="../js/torque-demo.js"></script>
+</body>
+</html>
