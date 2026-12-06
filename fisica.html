@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Para los más curiosos · Uni-Makers EPSE</title>
+  <meta name="description" content="La física detrás de lo que hacemos en Uni-Makers EPSE: motores sólidos e híbridos, toberas, vuelo de cohetes, órbitas, satélites, control PID y robots de combate, con simuladores interactivos.">
+  <meta property="og:image" content="img/compartir.jpg">
+  <meta name="theme-color" content="#07080b">
+  <link rel="icon" href="img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-raiz="" data-pagina="fisica">
+<main>
+  <section class="proyecto-hero rejilla-plano hero-fisica">
+    <div class="dentro">
+      <p class="antetitulo rv">Para los más curiosos</p>
+      <h1 class="titulo-xl ancha rv" style="--i:1">La física<br><span class="naranja">de verdad</span></h1>
+      <p class="lead rv" style="--i:2">Qué pasa dentro de un motor de cohete, por qué un satélite no se cae, cómo sigue la línea un robot sin salirse. Con las ecuaciones, explicadas paso a paso, y simuladores para que pruebes tú.</p>
+      <nav class="indice-fisica rv" style="--i:3" aria-label="Temas">
+        <a href="#cohete"><b>01</b>Por qué sube un cohete</a>
+        <a href="#solido"><b>02</b>Motor sólido</a>
+        <a href="#hibrido"><b>03</b>Motor híbrido</a>
+        <a href="#tobera"><b>04</b>La tobera</a>
+        <a href="#vuelo"><b>05</b>Vuelo y paracaídas</a>
+        <a href="#orbitas"><b>06</b>Órbitas</a>
+        <a href="#satelite"><b>07</b>Vivir en órbita</a>
+        <a href="#pid"><b>08</b>Control PID</a>
+        <a href="#combate"><b>09</b>Combate y sumo</a>
+      </nav>
+    </div>
+  </section>
+
+  <!-- 01 -->
+  <section class="banda tema" id="cohete">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">01</span><div><p class="antetitulo rv">Cohetes</p><h2 class="titulo-l ancha rv">Por qué sube un cohete</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <p>Un cohete no se apoya en el aire: lanza masa hacia atrás muy deprisa y, por la tercera ley de Newton, recibe un empujón igual hacia delante. Funciona igual en el vacío. El empuje tiene dos partes:</p>
+          <div class="formula">F = ṁ · v<sub>e</sub> + (p<sub>e</sub> − p<sub>a</sub>) · A<sub>e</sub></div>
+          <p><b>ṁ</b> es la masa de gas que sale cada segundo, <b>v<sub>e</sub></b> la velocidad de salida, y el segundo término corrige la diferencia entre la presión del chorro (<b>p<sub>e</sub></b>) y la del aire (<b>p<sub>a</sub></b>) en la salida de la tobera, de área <b>A<sub>e</sub></b>. Casi todo el empuje viene del primer término.</p>
+          <h3>El impulso específico</h3>
+          <p>Para comparar motores se usa el <b>impulso específico</b>, I<sub>sp</sub>: cuánto empuje da cada kilo de propulsante que se quema por segundo. Se mide en segundos.</p>
+          <div class="formula">I<sub>sp</sub> = F / (ṁ · g<sub>0</sub>) &nbsp;&nbsp;→&nbsp;&nbsp; v<sub>e</sub> = I<sub>sp</sub> · g<sub>0</sub></div>
+          <p>Un motor sólido de aficionado ronda los 200 s; un motor de hidrógeno y oxígeno en el vacío pasa de 450 s. Más I<sub>sp</sub> es más velocidad con el mismo combustible.</p>
+          <h3>La ecuación del cohete</h3>
+          <p>Konstantín Tsiolkovski la publicó en 1903. Dice cuánta velocidad gana un cohete al quemar su propulsante, sin contar gravedad ni aire:</p>
+          <div class="formula grande">Δv = v<sub>e</sub> · ln(m<sub>0</sub> / m<sub>f</sub>)</div>
+          <p><b>m<sub>0</sub></b> es la masa al despegar y <b>m<sub>f</sub></b> la masa cuando se acaba el propulsante. El logaritmo es la mala noticia: para duplicar la velocidad no basta con el doble de combustible. Por eso los lanzadores tienen etapas que van soltando peso.</p>
+        </div>
+        <aside class="lab" data-lab="tsiolkovski">
+          <p class="lab-titulo">Pruébalo · ecuación del cohete</p>
+          <label>Impulso específico <output data-o="isp"></output><input type="range" data-i="isp" min="100" max="460" step="5" value="200"></label>
+          <label>Masa al despegar <output data-o="m0"></output><input type="range" data-i="m0" min="5" max="60" step="1" value="20"></label>
+          <label>Propulsante <output data-o="mp"></output><input type="range" data-i="mp" min="1" max="50" step=".5" value="4"></label>
+          <div class="lab-resultado"><span>Δv ideal</span><strong data-r="dv">—</strong><small data-r="nota"></small></div>
+        </aside>
+      </div>
+      <div class="clases rv">
+        <p class="lab-titulo">Clases de impulso total · cada letra duplica a la anterior</p>
+        <div class="clases-barras" id="clases"></div>
+        <p class="suave">El impulso total es el empuje acumulado durante toda la combustión (I = ∫F dt), en newtons por segundo. EuRoC pone el techo en <b>40.960 N·s</b>: justo el límite superior de la clase O.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="banda panel tema" id="solido">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">02</span><div><p class="antetitulo rv">Propulsión</p><h2 class="titulo-l ancha rv">El motor sólido</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <p>Combustible y oxidante van mezclados en un bloque de goma dura, el <b>grano</b>. En los motores de competición suele ser «APCP»: perclorato amónico como oxidante (alrededor del 70 %), aluminio en polvo como combustible extra y un caucho, el HTPB, que lo une todo.</p>
+          <h3>Cómo se quema</h3>
+          <p>El grano no explota: arde capa a capa, perpendicular a su superficie. La velocidad a la que retrocede la superficie depende de la presión de la cámara (ley de Vieille o de Saint-Robert):</p>
+          <div class="formula">r = a · P<sup>n</sup></div>
+          <p><b>a</b> y <b>n</b> son propiedades del propulsante. Con <b>n &lt; 1</b> el motor se estabiliza solo: si la presión sube, por la tobera sale más gas del que se genera y vuelve a bajar. Con n ≥ 1 la presión se dispararía.</p>
+          <h3>El equilibrio de la cámara</h3>
+          <p>La masa que se genera al quemar tiene que salir por la garganta de la tobera:</p>
+          <div class="formula">ρ<sub>p</sub> · A<sub>b</sub> · r = P · A<sub>t</sub> / c*  &nbsp;&nbsp;→&nbsp;&nbsp;  P = (ρ<sub>p</sub> · a · c* · K<sub>n</sub>)<sup>1/(1−n)</sup></div>
+          <p><b>A<sub>b</sub></b> es la superficie que está ardiendo, <b>A<sub>t</sub></b> el área de la garganta, <b>c*</b> la velocidad característica del propulsante y <b>K<sub>n</sub> = A<sub>b</sub>/A<sub>t</sub></b>. Conclusión: <b>la forma del grano decide la curva de empuje</b>. Si la superficie que arde crece, el empuje crece (progresivo); si se mantiene, es neutro; si baja, regresivo.</p>
+          <p>Lo más habitual son los granos <b>BATES</b>: cilindros con un agujero central que arden por dentro y por las dos caras. El agujero crece y el cilindro se acorta; bien dimensionados, las dos cosas se compensan y la curva sale casi plana. Muévelo en el simulador.</p>
+          <p>Una vez encendido, un sólido no se puede apagar ni regular.</p>
+        </div>
+        <aside class="lab" data-lab="bates">
+          <p class="lab-titulo">Pruébalo · grano BATES</p>
+          <svg class="bates-dibujo" viewBox="0 0 320 192" aria-hidden="true"></svg>
+          <label>Largo del grano <output data-o="L"></output><input type="range" data-i="L" min="60" max="260" step="5" value="165"></label>
+          <label>Diámetro del agujero <output data-o="d"></output><input type="range" data-i="d" min="15" max="60" step="1" value="32"></label>
+          <label>Quemado <output data-o="x"></output><input type="range" data-i="x" min="0" max="100" step="1" value="0"></label>
+          <svg class="grafica" data-g="bates" viewBox="0 0 320 120" aria-hidden="true"></svg>
+          <div class="lab-resultado"><span>Curva</span><strong data-r="tipo">—</strong><small>Diámetro exterior fijo de 98 mm. La gráfica es la superficie que arde, que manda en el empuje.</small></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="banda tema" id="hibrido">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">03</span><div><p class="antetitulo rv">Propulsión</p><h2 class="titulo-l ancha rv">El motor híbrido</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <p>Separa los dos ingredientes: un <b>oxidante líquido</b> en un tanque y un <b>combustible sólido</b> en la cámara. Mientras la válvula esté cerrada, no puede arder. Por eso se considera más seguro que un sólido, y además se puede apagar cerrando la válvula.</p>
+          <svg class="esquema-hibrido rv" viewBox="0 0 900 190" role="img" aria-label="Esquema de un motor híbrido: tanque de óxido nitroso, válvula, inyector, cámara con el grano de combustible y tobera">
+            <defs><linearGradient id="eh-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4256"/><stop offset=".5" stop-color="#1c2130"/><stop offset="1" stop-color="#3a4256"/></linearGradient><linearGradient id="eh-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4da3ff" stop-opacity=".25"/><stop offset="1" stop-color="#4da3ff" stop-opacity=".55"/></linearGradient></defs>
+            <rect x="20" y="40" width="330" height="110" rx="55" fill="url(#eh-t)" stroke="#5b6478"/>
+            <rect x="40" y="88" width="290" height="58" rx="22" fill="url(#eh-l)"/>
+            <text x="185" y="72" class="eh-t" text-anchor="middle">Tanque · N₂O líquido + vapor</text>
+            <rect x="350" y="82" width="40" height="26" fill="#fd7209"/><text x="370" y="135" class="eh-t" text-anchor="middle">Válvula</text>
+            <rect x="390" y="55" width="12" height="80" fill="#c5cad2"/><text x="396" y="40" class="eh-t" text-anchor="middle">Inyector</text>
+            <rect x="402" y="55" width="330" height="80" fill="#2a2d33" stroke="#5b6478"/>
+            <rect x="420" y="60" width="290" height="22" fill="#e8dcb5"/><rect x="420" y="108" width="290" height="22" fill="#e8dcb5"/>
+            <path class="eh-llama" d="M420 95 C 520 82, 620 108, 712 95"/>
+            <text x="565" y="160" class="eh-t" text-anchor="middle">Cámara · grano de parafina o HTPB</text>
+            <path d="M732 55 L770 82 L770 108 L732 135 Z" fill="#2b2c2e"/><path d="M770 82 L860 40 L860 150 L770 108 Z" fill="#3a3c40"/>
+            <text x="815" y="175" class="eh-t" text-anchor="middle">Tobera</text>
+          </svg>
+          <h3>El óxido nitroso se presuriza solo</h3>
+          <p>El N₂O guardado a temperatura ambiente es mitad líquido, mitad vapor, a unos 50 bar a 20 °C. Esa presión basta para empujarlo hasta la cámara sin bombas. Pero depende mucho de la temperatura: a 36,4 °C llega a su punto crítico y deja de haber líquido. Por eso los equipos vigilan la temperatura del tanque en la rampa.</p>
+          <h3>Cómo se quema el combustible</h3>
+          <p>El oxidante entra por el inyector y recorre el canal del grano. La llama vive en una capa fina sobre la superficie, y la superficie retrocede según el <b>flujo de oxidante</b>:</p>
+          <div class="formula">r = a · G<sub>ox</sub><sup>n</sup> &nbsp;&nbsp;&nbsp; con &nbsp;&nbsp; G<sub>ox</sub> = ṁ<sub>ox</sub> / A<sub>canal</sub></div>
+          <p>Con n entre 0,5 y 0,8. Esto trae un efecto curioso: según se quema, el canal se ensancha, <b>G<sub>ox</sub> baja</b> y el combustible se quema más despacio. La proporción oxidante / combustible (O/F) va cambiando durante el vuelo y hay que diseñar para que pase cerca del óptimo, que con N₂O ronda 7.</p>
+          <p>La <b>parafina</b> es la estrella de los híbridos universitarios: forma una capa líquida que el flujo arranca en gotitas, y se quema varias veces más rápido que el HTPB.</p>
+        </div>
+        <div class="visor-pequeno rv" data-modelo="cohete" data-opciones='{"motor":"hibrido"}' data-visor='{"distancia":11,"rotX":0.1,"rotY":-1.2,"velocidad":0.18,"abrirAlPasar":0.5}'>
+          <canvas aria-label="Modelo 3D de un cohete con motor híbrido: pasa el ratón para abrirlo"></canvas>
+          <p class="visor-pie-txt">Pasa el ratón: el cohete se abre y ves el tanque, la válvula y el grano.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="banda panel tema" id="tobera">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">04</span><div><p class="antetitulo rv">Propulsión</p><h2 class="titulo-l ancha rv">La tobera</h2></div></header>
+      <div class="tema-cuerpo una">
+        <div class="texto-largo">
+          <p>La tobera convierte presión y temperatura en velocidad. Tiene forma de reloj de arena, la tobera de <b>de Laval</b>, y funciona al revés de lo que dice la intuición:</p>
+          <ul class="pasos-tobera">
+            <li><b>Convergente.</b> El gas va más lento que el sonido. Al estrecharse el tubo, acelera, como el agua en una manguera apretada.</li>
+            <li><b>Garganta.</b> En el punto más estrecho el gas llega justo a la velocidad del sonido: Mach 1. Se dice que el flujo está «bloqueado»: por ahí no puede pasar más masa, y esa es la ecuación que fija la presión de la cámara.</li>
+            <li><b>Divergente.</b> Por encima de Mach 1 todo se invierte: el gas acelera cuando el tubo se ensancha. Se expande, se enfría y sale a unos 2.000 m/s en un motor de aficionado.</li>
+          </ul>
+          <p>La relación entre el área de salida y la de la garganta, <b>A<sub>e</sub>/A<sub>t</sub></b>, decide la presión de salida. El ideal es que el chorro salga a la misma presión que el aire de fuera. Por eso las toberas de las etapas superiores, que trabajan casi en el vacío, son enormes.</p>
+          <p>La garganta sufre lo peor: el gas más caliente a la mayor velocidad. En cohetes de aficionado se hace de <b>grafito</b>, que aguanta más de 3.000 °C y apenas se erosiona.</p>
+        </div>
+        <svg class="esquema-tobera rv" viewBox="0 0 900 220" aria-hidden="true">
+          <defs><linearGradient id="et-g" x1="0" x2="1"><stop offset="0" stop-color="#ff5a1f"/><stop offset=".42" stop-color="#ffb347"/><stop offset="1" stop-color="#9fd3ff"/></linearGradient></defs>
+          <path d="M40 30 H260 C330 30 360 92 420 92 C520 92 700 20 860 6 V214 C700 200 520 128 420 128 C360 128 330 190 260 190 H40 Z" fill="url(#et-g)" opacity=".22"/>
+          <path d="M40 30 H260 C330 30 360 92 420 92 C520 92 700 20 860 6 M40 190 H260 C330 190 360 128 420 128 C520 128 700 200 860 214" fill="none" stroke="#c5cad2" stroke-width="5"/>
+          <g class="particulas"></g>
+          <line x1="420" y1="70" x2="420" y2="150" stroke="#fd7209" stroke-dasharray="4 5"/>
+          <text x="150" y="118" class="eh-t" text-anchor="middle">Cámara · Mach ≈ 0</text>
+          <text x="420" y="60" class="eh-t" text-anchor="middle">Garganta · Mach 1</text>
+          <text x="700" y="118" class="eh-t" text-anchor="middle">Salida · Mach 2–3</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section class="banda tema" id="vuelo">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">05</span><div><p class="antetitulo rv">Cohetes</p><h2 class="titulo-l ancha rv">Vuelo y paracaídas</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <p>En el aire, a la ecuación del cohete se le suman dos enemigos: el peso y la resistencia aerodinámica, que crece con el cuadrado de la velocidad:</p>
+          <div class="formula">m · a = F − m · g − ½ · ρ · v² · C<sub>d</sub> · A</div>
+          <p><b>ρ</b> es la densidad del aire (1,225 kg/m³ a nivel del mar, y baja con la altura), <b>C<sub>d</sub></b> el coeficiente de resistencia (entre 0,4 y 0,6 en un cohete bien hecho) y <b>A</b> la sección del cohete. El simulador de la derecha resuelve esta ecuación paso a paso, como hacen programas como OpenRocket.</p>
+          <h3>Estabilidad: el calibre</h3>
+          <p>El cohete vuela recto si su <b>centro de presiones</b> (donde actúa el aire) está por detrás de su <b>centro de gravedad</b>. Si se tuerce, el aire empuja más la cola y lo endereza, como una veleta. La distancia entre los dos se mide en <b>calibres</b> (diámetros): lo habitual es entre 1 y 2. Menos, y el cohete se vuelve inestable; mucho más, y se gira hacia el viento nada más salir. Por eso las aletas están atrás.</p>
+          <p>Las aletas solo funcionan si hay velocidad. La rampa guía al cohete hasta que la tiene: una regla habitual es salir del raíl a unos 30 m/s.</p>
+          <h3>La bajada: velocidad terminal</h3>
+          <p>Con el paracaídas abierto, el cohete cae a velocidad constante cuando la resistencia iguala al peso:</p>
+          <div class="formula">v<sub>t</sub> = √( 2 · m · g / (ρ · C<sub>d</sub> · A) )</div>
+          <p>Por eso se usan dos paracaídas. En el <b>apogeo</b> se abre uno pequeño, el de frenado: el cohete baja rápido, a unos 20–30 m/s, y el viento lo arrastra poco. Cerca del suelo se abre el principal, grande, para tocar tierra a unos 5–7 m/s. El ordenador de vuelo detecta el apogeo con el barómetro: cuando la presión deja de bajar.</p>
+        </div>
+        <aside class="lab" data-lab="vuelo">
+          <p class="lab-titulo">Pruébalo · simulador de vuelo vertical</p>
+          <label>Masa al despegar <output data-o="m"></output><input type="range" data-i="m" min="8" max="45" step=".5" value="20"></label>
+          <label>Propulsante <output data-o="mp"></output><input type="range" data-i="mp" min="1" max="12" step=".1" value="3.2"></label>
+          <label>Empuje medio <output data-o="F"></output><input type="range" data-i="F" min="500" max="6000" step="50" value="1550"></label>
+          <label>Tiempo de combustión <output data-o="tb"></output><input type="range" data-i="tb" min="1" max="10" step=".1" value="4.2"></label>
+          <label>Diámetro <output data-o="D"></output><input type="range" data-i="D" min="80" max="200" step="2" value="130"></label>
+          <svg class="grafica" data-g="vuelo" viewBox="0 0 320 150" aria-hidden="true"></svg>
+          <div class="lab-resultado"><span>Apogeo</span><strong data-r="apogeo">—</strong><small data-r="nota"></small></div>
+          <p class="lab-nota">Modelo simplificado: vuelo vertical, empuje constante, C<sub>d</sub> = 0,5 y atmósfera exponencial. Sirve para entender, no para diseñar.</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section class="banda panel tema" id="orbitas">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">06</span><div><p class="antetitulo rv">Espacio</p><h2 class="titulo-l ancha rv">Órbitas</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <p>Un satélite está cayendo todo el tiempo. Lo que pasa es que va tan rápido de lado que, mientras cae, la Tierra se curva por debajo y nunca llega al suelo. Newton lo explicó con un cañón en lo alto de una montaña.</p>
+          <h3>La velocidad de una órbita circular</h3>
+          <p>Para que la gravedad sea justo la fuerza que hace falta para girar:</p>
+          <div class="formula">v = √( μ / r ) &nbsp;&nbsp;&nbsp;&nbsp; T = 2π · √( r³ / μ )</div>
+          <p><b>μ</b> = 398.600 km³/s² es la constante gravitatoria de la Tierra y <b>r</b> la distancia al centro (6.371 km + la altura). A 400 km, la altura de la Estación Espacial, salen <b>7,67 km/s</b> y una vuelta cada <b>92 minutos</b>. Para comparar: un cohete de EuRoC que sube a 3 km necesita al menos unos 250 m/s. Llegar a órbita no es subir alto, es ir muy rápido de lado.</p>
+          <h3>Órbitas elípticas: vis-viva</h3>
+          <div class="formula">v² = μ · ( 2/r − 1/a )</div>
+          <p>Con <b>a</b> el semieje mayor. Las leyes de Kepler salen de aquí: el satélite va más rápido cerca de la Tierra y más lento lejos, y para subir la órbita se acelera en el punto opuesto al que se quiere levantar.</p>
+          <h3>Las órbitas bajas se acaban</h3>
+          <p>A 400 o 500 km todavía queda un rastro de atmósfera. Frena un poco al satélite en cada vuelta, la órbita baja y el frenado aumenta. Un CubeSat en órbita baja suele reentrar y quemarse en meses o pocos años, según la altura y la actividad del Sol. Eso es bueno: no deja basura espacial.</p>
+        </div>
+        <aside class="lab" data-lab="orbita">
+          <p class="lab-titulo">Pruébalo · calculadora de órbitas</p>
+          <canvas class="orbita-lienzo" width="600" height="600" aria-hidden="true"></canvas>
+          <label>Altura <output data-o="h"></output><input type="range" data-i="h" min="160" max="2000" step="10" value="400"></label>
+          <div class="botones-mini"><button type="button" data-h="400">Estación Espacial</button><button type="button" data-h="550">CubeSat típico</button><button type="button" data-h="35786">Geoestacionaria</button></div>
+          <dl class="lab-datos">
+            <div><dt>Velocidad</dt><dd data-r="v">—</dd></div>
+            <div><dt>Una vuelta</dt><dd data-r="T">—</dd></div>
+            <div><dt>Vueltas al día</dt><dd data-r="n">—</dd></div>
+            <div><dt>Sombra máxima</dt><dd data-r="ecl">—</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 -->
+  <section class="banda tema" id="satelite">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">07</span><div><p class="antetitulo rv">Espacio</p><h2 class="titulo-l ancha rv">Vivir en órbita</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <h3>Energía: el Sol y la sombra</h3>
+          <p>Fuera de la atmósfera llegan <b>1.361 W por metro cuadrado</b> de luz solar. Las células de triple unión de los CubeSats convierten alrededor del 30 %. Una cara de 10 × 10 cm no da para mucho, y además el satélite pasa más de un tercio de cada vuelta en la sombra de la Tierra. Un 1U con células en las caras suele vivir con uno o dos vatios de media. Todo se diseña con un <b>presupuesto de energía</b>: lo que consume cada sistema, cuánto tiempo, y cuánta batería hace falta para la noche.</p>
+          <h3>Temperatura: solo radiación</h3>
+          <p>En el vacío no hay aire que reparta el calor. Un satélite solo pierde calor radiándolo, según la ley de Stefan-Boltzmann:</p>
+          <div class="formula">P = ε · σ · A · T⁴</div>
+          <p>Al sol, una cara se calienta muchísimo; en la sombra, se enfría muy por debajo de cero. Las baterías y la electrónica quieren estar cerca de la temperatura ambiente, así que se juega con pinturas, cintas y mantas térmicas que cambian cuánto absorbe y cuánto radia cada cara.</p>
+          <h3>Orientación sin nada en que apoyarse</h3>
+          <p>Para girar un satélite se usan <b>magnetopares</b>: bobinas que crean un imán y se orientan con el campo magnético de la Tierra (par = m × B). Para apuntar con precisión, <b>ruedas de reacción</b>: si una rueda gira hacia un lado, el satélite gira hacia el otro.</p>
+          <h3>Hablar con tierra: el balance de enlace</h3>
+          <p>La señal se debilita con la distancia y la frecuencia. Las pérdidas en el espacio libre, en decibelios:</p>
+          <div class="formula">FSPL = 20·log<sub>10</sub>(d<sub>km</sub>) + 20·log<sub>10</sub>(f<sub>MHz</sub>) + 32,44</div>
+          <p>Y lo que llega es lo que se emite, más las ganancias de las antenas, menos las pérdidas: <b>P<sub>r</sub> = P<sub>t</sub> + G<sub>t</sub> + G<sub>r</sub> − FSPL</b>. Si lo que llega está por encima de la sensibilidad del receptor, hay enlace. La diferencia es el <b>margen</b>.</p>
+        </div>
+        <aside class="lab" data-lab="enlace">
+          <p class="lab-titulo">Pruébalo · balance de enlace</p>
+          <label>Distancia <output data-o="d"></output><input type="range" data-i="d" min="1" max="3000" step="1" value="1200"></label>
+          <label>Frecuencia <output data-o="f"></output><input type="range" data-i="f" min="100" max="2500" step="1" value="437"></label>
+          <label>Potencia del satélite <output data-o="pt"></output><input type="range" data-i="pt" min="0" max="33" step="1" value="27"></label>
+          <label>Ganancia antena de tierra <output data-o="gr"></output><input type="range" data-i="gr" min="0" max="20" step=".5" value="10"></label>
+          <label>Sensibilidad del receptor <output data-o="s"></output><input type="range" data-i="s" min="-150" max="-90" step="1" value="-120"></label>
+          <div class="enlace-barra"><span class="enlace-relleno"></span><span class="enlace-umbral"></span></div>
+          <div class="lab-resultado"><span>Margen</span><strong data-r="margen">—</strong><small data-r="nota"></small></div>
+          <p class="lab-nota">Antena del satélite de 0 dBi y 3 dB de otras pérdidas. 1200 km es una distancia típica a un satélite a 500 km que pasa bajo en el horizonte.</p>
+        </aside>
+      </div>
+      <div class="visor-ancho rv" data-modelo="cubesat" data-opciones='{"u":1}' data-visor='{"distancia":5.2,"rotX":0.35,"velocidad":0.2,"abrirAlPasar":0.6}'>
+        <canvas aria-label="Modelo 3D de un CubeSat 1U: pasa el ratón para abrirlo"></canvas>
+        <div class="visor-ancho-txt"><p class="antetitulo">CubeSat 1U por dentro</p><p>Pasa el ratón por encima: se abre y puedes ver cada placa. Arriba las antenas, después el ordenador, la batería, la radio y la cámara, y las células solares por fuera.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 -->
+  <section class="banda panel tema" id="pid">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">08</span><div><p class="antetitulo rv">Robots</p><h2 class="titulo-l ancha rv">Control PID</h2></div></header>
+      <div class="tema-cuerpo">
+        <div class="texto-largo">
+          <h3>Dónde está la línea</h3>
+          <p>Un velocista lleva una regleta de 8 sensores infrarrojos. Cada uno da un valor <b>s<sub>i</sub></b> mayor cuanto más negro ve. La posición de la línea es la media ponderada:</p>
+          <div class="formula">x = Σ ( i · 1000 · s<sub>i</sub> ) / Σ s<sub>i</sub> &nbsp;&nbsp;&nbsp;→&nbsp;&nbsp;&nbsp; e = x − 3500</div>
+          <p>Así el robot sabe la posición con mucha más finura que la separación entre sensores. Con la línea centrada, el error <b>e</b> es cero.</p>
+          <h3>Las tres letras</h3>
+          <div class="formula grande">u = K<sub>p</sub>·e + K<sub>i</sub>·∫e dt + K<sub>d</sub>·de/dt</div>
+          <ul class="pasos-tobera">
+            <li><b>P, proporcional.</b> Corrige más cuanto más lejos está. Solo con P, el robot se pasa de largo y oscila.</li>
+            <li><b>D, derivativo.</b> Mira lo rápido que cambia el error y frena la corrección antes de llegar. Es el amortiguador. En un velocista es casi tan importante como P.</li>
+            <li><b>I, integral.</b> Suma el error acumulado y quita las desviaciones que se mantienen. En siguelíneas se usa poco y con cuidado: si el robot pierde la línea, la integral crece sin parar («windup»). Se limita su valor máximo.</li>
+          </ul>
+          <h3>En el microcontrolador</h3>
+          <p>El programa repite el cálculo a ritmo fijo (el kit del club lo hace mil veces por segundo) con la versión discreta:</p>
+          <div class="formula">u<sub>k</sub> = K<sub>p</sub>·e<sub>k</sub> + K<sub>i</sub>·Σe·Δt + K<sub>d</sub>·(e<sub>k</sub> − e<sub>k−1</sub>)/Δt</div>
+          <p>Y reparte la corrección entre los motores: <b>izquierdo = base + u</b>, <b>derecho = base − u</b>. Prueba a la derecha: con solo P el robot sigue la línea pero se mueve como una serpiente. Añade un poco de D y verás cómo se calma. Con poco P no le da tiempo a girar en las curvas.</p>
+        </div>
+        <aside class="lab" data-lab="pid">
+          <p class="lab-titulo">Pruébalo · ajusta el PID de un velocista</p>
+          <canvas class="pid-lienzo" width="640" height="420" aria-hidden="true"></canvas>
+          <label><span>K<sub>p</sub></span> <output data-o="kp"></output><input type="range" data-i="kp" min="0" max="14" step=".1" value="6"></label>
+          <label><span>K<sub>i</sub></span> <output data-o="ki"></output><input type="range" data-i="ki" min="0" max="4" step=".05" value="0"></label>
+          <label><span>K<sub>d</sub></span> <output data-o="kd"></output><input type="range" data-i="kd" min="0" max=".3" step=".005" value="0"></label>
+          <label>Velocidad <output data-o="v"></output><input type="range" data-i="v" min=".4" max="2.5" step=".05" value="1.2"></label>
+          <div class="lab-resultado"><span>Resultado</span><strong data-r="estado">—</strong><small data-r="nota"></small></div>
+          <div class="botones-mini"><button type="button" data-preset="0">Solo P</button><button type="button" data-preset="1">P + D</button><button type="button" data-preset="2">Poco P</button></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 -->
+  <section class="banda tema" id="combate">
+    <div class="dentro">
+      <header class="tema-cab"><span class="tema-num">09</span><div><p class="antetitulo rv">Robots</p><h2 class="titulo-l ancha rv">Combate y sumo</h2></div></header>
+      <div class="dos-temas">
+        <div class="texto-largo">
+          <h3>La energía de un arma giratoria</h3>
+          <p>Un spinner es un volante de inercia con dientes. Toda su energía es cinética de rotación:</p>
+          <div class="formula">E = ½ · I · ω² &nbsp;&nbsp;&nbsp; barra: I = m · L² / 12</div>
+          <p>Una barra de acero de 30 g y 10 cm girando a 5.000 rpm (523 rad/s) guarda unos <b>3,4 J</b>, la misma energía que una pelota de tenis lanzada a unos 11 m/s, concentrada en un punto. La velocidad cuenta al cuadrado: el doble de vueltas es cuatro veces más energía. Y por el efecto giroscópico, girar el robot con el arma en marcha lo hace cabecear.</p>
+        </div>
+        <div class="texto-largo">
+          <h3>Empujar en el dohyo</h3>
+          <p>En minisumo no gana el motor más potente, sino el que no patina. La fuerza máxima de empuje la limita el rozamiento:</p>
+          <div class="formula">F<sub>máx</sub> = μ · m · g</div>
+          <p>Con el límite de 500 g y ruedas de silicona (μ en torno a 1), son unos 5 N. Por eso los robots llegan justo al peso máximo con lastre, bajan el centro de gravedad y llevan una cuchilla que se mete por debajo del rival: si le levantas, le quitas peso sobre sus ruedas y deja de poder empujarte.</p>
+        </div>
+      </div>
+      <p class="fuente rv" style="margin-top:2rem">¿Quieres probarlo con tus manos? Los <a href="tienda.html">kits</a> del club traen todo esto montado en un proyecto real. Y en <a href="proyectos/robots.html#arena">la arena</a> puedes pilotar un robot de combate en el simulador.</p>
+    </div>
+  </section>
+</main>
+<script src="js/vendor/three.min.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/comun.js"></script>
+<script src="js/modelos.js"></script>
+<script src="js/visor-proyecto.js"></script>
+<script src="js/fisica.js"></script>
+</body>
+</html>

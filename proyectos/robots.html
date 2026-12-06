@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robots de competición · Uni-Makers EPSE</title>
+  <meta name="description" content="Los equipos de robots de competición de Uni-Makers EPSE: sumo, velocistas, laberinto y combate.">
+  <meta property="og:image" content="../img/compartir.jpg">
+  <meta name="theme-color" content="#07080b">
+  <link rel="icon" href="../img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/estilos.css">
+</head>
+<body data-raiz="../" data-pagina="robots">
+<main>
+  <section class="proyecto-hero rejilla-plano">
+    <div class="fondo-3d" data-modelo="velocista" data-visor='{"distancia":3.6,"rotX":0.5,"rotY":-0.7,"velocidad":0.25,"flotar":true}'><canvas aria-label="Modelo 3D de un velocista: pasa el ratón por encima para ver sus piezas"></canvas></div>
+    <div class="dentro">
+      <p class="migas rv"><a href="../index.html#proyectos">Proyectos</a> / Robots</p>
+      <span class="estado rv">Temporada 2026/27 · en diseño</span>
+      <h1 class="titulo-xl ancha rv" style="--i:1;margin-top:1rem">Robots</h1>
+      <p class="lead rv" style="--i:2">Cuatro equipos de suelo: sumo, velocistas, laberinto y combate. Nuestra regla es hacer un robot por categoría que sirva para todas las competiciones de esa categoría. Estamos en fase de diseño; las fotos de los robots llegarán cuando existan.</p>
+      <div class="datos-clave">
+        <div class="rv"><strong data-contar="4">0</strong><span>equipos de suelo</span></div>
+        <div class="rv" style="--i:1"><strong data-contar="3">0</strong><span>competiciones en el punto de mira</span></div>
+        <div class="rv" style="--i:2"><strong>12-13 mar</strong><span>Robolid 2027, primera cita</span></div>
+        <div class="rv" style="--i:3"><strong>1</strong><span>robot por categoría</span></div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="subnav" aria-label="Secciones del proyecto">
+    <div class="dentro"><a href="#categorias">Categorías</a><a href="#pista">El camino</a><a href="#hecho">Lo que ya hay</a><a href="#arena">Arena 3D</a><a href="#apoya">Apoya</a></div>
+  </nav>
+
+  <section class="banda" id="categorias">
+    <div class="dentro">
+      <div class="cabecera-seccion">
+        <div><p class="antetitulo rv">Categorías</p><h2 class="titulo-l ancha rv" style="--i:1">En qué competimos</h2></div>
+        <p class="lead rv" style="--i:2">Así es cada prueba según las bases publicadas por las organizaciones. Las medidas de nuestros robots saldrán de estas reglas cuando terminemos el diseño.</p>
+      </div>
+      <div class="subsistemas">
+        <details class="rv" open><summary><span>Equipo Sumo<small>Minisumo y sumo</small></span><i class="mas"></i></summary>
+          <div class="cuerpo"><div><h5>Cómo es la prueba</h5><p>Dos robots en un ring circular negro con borde blanco. Gana el que saca al otro. En minisumo los robots son autónomos: nadie los controla una vez arrancan.</p></div><div><h5>Reglas de Robolid (minisumo)</h5><ul><li>Máximo 10 × 10 cm y 500 g</li><li>Ring de 77 cm de diámetro</li><li>Arranque con un mando infrarrojo de la organización</li><li>Combates al mejor de tres asaltos</li></ul></div></div></details>
+        <details class="rv" style="--i:1"><summary><span>Equipo Velocistas<small>Siguelíneas de velocidad</small></span><i class="mas"></i></summary>
+          <div class="cuerpo"><div><h5>Cómo es la prueba</h5><p>Un robot autónomo sigue una línea negra sobre fondo blanco lo más rápido posible. Gana el mejor tiempo.</p></div><div><h5>Reglas de Robolid (velocistas)</h5><ul><li>Máximo 20 × 30 × 10 cm, sin límite de peso</li><li>Línea de unos 2 cm de ancho</li><li>Curvas de al menos 20 cm de radio</li><li>Dos vueltas cronometradas</li></ul></div></div></details>
+        <details class="rv" style="--i:2"><summary><span>Equipo Laberinto<small>Micromouse</small></span><i class="mas"></i></summary>
+          <div class="cuerpo"><div><h5>Cómo es la prueba</h5><p>Un robot pequeño entra en un laberinto que no conoce, lo explora, encuentra el centro y después intenta llegar por el camino más rápido.</p></div><div><h5>Dónde</h5><p>En Cybertech, la prueba de laberinto de la liga Pro admite robots de hasta 25 × 25 cm. Comprobaremos las bases de 2027 cuando salgan.</p></div></div></details>
+        <details class="rv" style="--i:3"><summary><span>Equipo Combate<small>Robots de combate por radiocontrol</small></span><i class="mas"></i></summary>
+          <div class="cuerpo"><div><h5>Cómo es la prueba</h5><p>Dos robots controlados por mando se enfrentan en una arena cerrada con paredes de policarbonato. Se valoran los daños, el control y la agresividad.</p></div><div><h5>Reglas de Robolid (1 lb)</h5><ul><li>Hasta 500 g</li><li>Arena de 150 × 150 cm</li><li>Combates de 2 minutos</li><li>Control inalámbrico con parada de seguridad obligatoria</li></ul></div></div></details>
+      </div>
+      <p class="fuente rv" style="margin-top:1.4rem">Reglas tomadas de las bases de Robolid 2026 (<a href="https://amuva.eii.uva.es" target="_blank" rel="noopener">AMUVa</a>) y de Cybertech (<a href="https://www.reset.etsii.upm.es" target="_blank" rel="noopener">RESET, ETSII-UPM</a>). Más en <a href="../competiciones.html">Competiciones</a>.</p>
+    </div>
+  </section>
+
+  <section class="carrera" id="pista">
+    <div class="dentro">
+      <div class="cabecera-seccion">
+        <div><p class="antetitulo rv">El camino</p><h2 class="titulo-l ancha rv" style="--i:1">De la salida a la meta</h2></div>
+        <p class="lead rv" style="--i:2">Baja con el velocista: por el camino te cuenta dónde competimos y qué pide cada prueba.</p>
+      </div>
+    </div>
+    <div class="carrera-tablero">
+      <div class="carrera-pista" aria-hidden="true">
+        <svg class="carrera-svg"><path class="carrera-sombra"/><path class="carrera-linea"/></svg>
+        <img class="carrera-robot" src="../img/velocista-arriba.png" alt="" width="488" height="500">
+      </div>
+      <ol class="paradas">
+        <li class="parada hito-extremo" data-lado="i"><p class="parada-ante">Temporada 2026/27</p><h3>Salida</h3><p>Cuatro equipos, un robot por categoría. Cada robot se diseña a partir de las bases de las competiciones a las que va, no al revés.</p></li><li class="parada" data-lado="d"><p class="parada-ante">12 y 13 de marzo de 2027 · Valladolid</p><h3>Robolid</h3><p>La primera cita del año. La organiza AMUVa, la asociación de robótica de la Universidad de Valladolid, en el Ágora de IndUVa. Allí vamos con minisumo, velocistas y combate.</p></li><li class="parada" data-lado="i"><p class="parada-ante">Robolid · minisumo</p><h3>Sacar al otro del ring</h3><p>Dos robots autónomos empujan en un ring negro con borde blanco. Arrancan con un mando infrarrojo de la organización y se lucha al mejor de tres asaltos.</p><div class="parada-cifras"><div><strong>10 × 10</strong><span>cm de base</span></div><div><strong>500</strong><span>g como máximo</span></div><div><strong>77</strong><span>cm de ring</span></div></div></li><li class="parada" data-lado="d"><p class="parada-ante">Robolid · velocistas</p><h3>Contra el reloj</h3><p>El robot sigue una línea negra sobre fondo blanco. No hay rival en pista: gana el mejor tiempo en dos vueltas cronometradas.</p><div class="parada-cifras"><div><strong>20 × 30</strong><span>cm de planta</span></div><div><strong>~2</strong><span>cm de línea</span></div><div><strong>≥ 20</strong><span>cm de radio en curva</span></div></div></li><li class="parada" data-lado="i"><p class="parada-ante">Robolid · combate 1 lb</p><h3>Dos minutos en la jaula</h3><p>Robots por radiocontrol en una arena cerrada de policarbonato. Si nadie queda fuera de combate, los jueces valoran daños, control y agresividad. La parada de seguridad es obligatoria.</p><div class="parada-cifras"><div><strong>500</strong><span>g como máximo</span></div><div><strong>150 × 150</strong><span>cm de arena</span></div><div><strong>2</strong><span>min por combate</span></div></div></li><li class="parada" data-lado="d"><p class="parada-ante">Primavera de 2027 · Madrid</p><h3>Cybertech</h3><p>La organiza RESET en la ETSII de la Universidad Politécnica de Madrid. La edición de 2025 fue del 7 al 11 de abril. La fecha de 2027 aún no es oficial.</p></li><li class="parada" data-lado="i"><p class="parada-ante">Cybertech · laberinto</p><h3>Encontrar el centro</h3><p>El robot entra en un laberinto que no conoce, lo explora hasta el centro y luego intenta volver a llegar por el camino más rápido. En la liga Pro se admiten robots de hasta 25 × 25 cm.</p></li><li class="parada" data-lado="d"><p class="parada-ante">Todo el año · Madrid, Barcelona, Barakaldo</p><h3>CombatBots España</h3><p>Torneos de robots de combate repartidos por el año. Es donde el equipo de combate puede volver a competir entre una Robolid y la siguiente.</p></li><li class="parada hito-extremo" data-lado="i"><p class="parada-ante">Meta</p><h3>Un robot que valga para todas</h3><p>Las medidas de nuestros robots saldrán de cruzar estas reglas: lo que cabe en Robolid y en Cybertech a la vez.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="banda" id="hecho">
+    <div class="dentro">
+      <div class="cabecera-seccion">
+        <div><p class="antetitulo rv">Lo que ya hay</p><h2 class="titulo-l ancha rv" style="--i:1">Cómo trabajamos</h2></div>
+        <p class="lead rv" style="--i:2">Lo que aprende un equipo lo aprovecha el resto.</p>
+      </div>
+      <div class="fichas">
+        <div class="ficha rv"><h3>Un dossier técnico</h3><p>Hemos escrito un documento de diseño con la física, la mecánica, la electrónica y el software de cada categoría.</p></div>
+        <div class="ficha rv" style="--i:1"><h3>El primer código</h3><p>Ya está escrito el programa de control del robot de combate, con mando por Bluetooth, armado del arma y parada si se pierde la señal.</p></div>
+        <div class="ficha rv" style="--i:2"><h3>Base común</h3><p>Queremos usar el mismo microcontrolador y la misma forma de programar el control en todos los robots.</p></div>
+        <div class="ficha rv" style="--i:3"><h3>Simuladores propios</h3><p>Hemos hecho simuladores para practicar antes de tener el robot, como la arena de abajo.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="banda panel" id="arena">
+    <div class="dentro">
+      <a class="cartel-arena rv" href="../simuladores/arena.html" target="_blank" rel="noopener">
+        <img src="../img/arena.jpg" alt="Vista 3D de la arena de combate del simulador, con dos robots enfrentados" loading="lazy" width="872" height="490">
+        <div class="cartel-texto">
+          <p class="antetitulo">Simulador del club</p>
+          <h2 class="titulo-l ancha">Entra en la arena</h2>
+          <p>Pilota un robot de combate con la misma lógica que el código del ESP32 que usaremos en el robot real. Tres minutos, un rival y una trampilla en la esquina.</p>
+          <ul class="chips">
+            <li>Vista 2D y 3D</li><li>Combate o práctica libre</li><li>Teclado, pantalla táctil o mando</li><li>Estado del ESP32 en directo</li><li>Monta tu robot en el taller</li>
+          </ul>
+          <span class="jugar"><span class="jugar-boton" aria-hidden="true"></span>Jugar ahora<small>Se abre en una pestaña nueva · mejor en ordenador</small></span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section class="banda clara" id="apoya">
+    <div class="dentro dos">
+      <div>
+        <p class="antetitulo rv">Apoya a los equipos</p>
+        <h2 class="titulo-l ancha rv" style="--i:1">Tu logo en el ring</h2>
+      </div>
+      <div>
+        <p class="lead rv" style="--i:2">Motores, sensores, baterías, piezas mecanizadas, repuestos y viajes. Cada robot puede llevar el logo de quien lo apoya, tanto si aporta dinero como material.</p>
+        <div class="botones rv" style="--i:3"><a class="boton" href="../patrocina.html" data-flecha>Patrocinar un robot</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="../js/datos.js"></script>
+<script src="../js/comun.js"></script>
+<script src="../js/vendor/three.min.js"></script>
+<script src="../js/modelos.js"></script>
+<script src="../js/visor-proyecto.js"></script>
+<script src="../js/carrera.js"></script>
+</body>
+</html>

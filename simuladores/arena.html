@@ -1,0 +1,1852 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena de combate · Uni-Makers EPSE</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="../js/vendor/three.min.js"></script>
+<style>
+/* Layout: cabina de control — arena con HUD a la izquierda, selección de robots y taller debajo; telemetría, ajustes y monitor serie a la derecha (se apila en móvil). Tema único oscuro a propósito: panel de mandos de arena. */
+:root {
+  --bg: #11161b;
+  --panel: #182028;
+  --panel-2: #1e2731;
+  --line: #2b3641;
+  --ink: #e4e9ee;
+  --muted: #8a97a4;
+  --hazard: #f2b705;
+  --rival: #e5484d;
+  --good: #3ecf8e;
+  --info: #6aa8e8;
+  --steel: #2a333d;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Barlow", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+}
+.wrap { max-width: 1280px; margin: 0 auto; display: grid; gap: 18px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 4vw, 40px); letter-spacing: 0.02em; text-transform: uppercase; margin: 0; line-height: 1; text-wrap: balance; }
+h1 span { color: var(--hazard); }
+.sub { color: var(--muted); margin: 6px 0 0; max-width: 64ch; }
+button {
+  font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button:focus-visible, canvas:focus-visible, input:focus-visible, .choice:focus-visible { outline: 2px solid var(--hazard); outline-offset: 2px; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+.seg button[aria-pressed="true"] { background: var(--hazard); color: #1a1400; }
+button.warn[aria-pressed="true"] { background: var(--rival); border-color: var(--rival); color: #fff; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; }
+@media (max-width: 960px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.left { min-width: 0; display: grid; gap: 14px; }
+
+.stage { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 8px; overflow: hidden; background: var(--steel); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+[hidden], .stage canvas[hidden] { display: none !important; }
+.hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--font-display); }
+.hp { position: absolute; top: 3.5%; width: 34%; display: grid; gap: 4px; }
+.hp.me { left: 4%; }
+.hp.them { right: 4%; text-align: right; }
+.hp .name { font-weight: 600; font-size: clamp(12px, 1.9vw, 16px); letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hpbar { height: 12px; background: rgba(8, 11, 14, 0.8); border-radius: 2px; padding: 2px; }
+.hpbar i { display: block; height: 100%; background: var(--hazard); transition: width 0.12s linear; }
+.hp.them .hpbar i { background: var(--rival); margin-left: auto; }
+.timer { position: absolute; top: 3%; left: 50%; transform: translateX(-50%); font-weight: 700; font-size: clamp(22px, 4vw, 34px); text-shadow: 0 1px 3px #000; font-variant-numeric: tabular-nums; }
+.status { position: absolute; left: 4%; bottom: 3.5%; right: 4%; font-weight: 600; font-size: clamp(13px, 2vw, 16px); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); text-shadow: 0 1px 2px #000; }
+.status.on { color: var(--hazard); }
+.status.bad { color: var(--rival); }
+.banner { position: absolute; left: 0; right: 0; top: 40%; padding: 18px 16px; background: rgba(11, 15, 19, 0.8); text-align: center; display: grid; gap: 4px; }
+.banner b { font-size: clamp(30px, 6vw, 54px); letter-spacing: 0.04em; text-transform: uppercase; line-height: 1; }
+.banner span { font-family: var(--font-body); font-size: clamp(13px, 2vw, 18px); }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+
+.pick { display: grid; gap: 8px; }
+.pick h2, .card h2 { font-family: var(--font-display); font-weight: 600; font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.choice {
+  text-align: left; font-family: var(--font-body); font-weight: 400; font-size: 13px;
+  display: grid; gap: 4px; align-content: start; padding: 10px 12px; color: var(--muted);
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+}
+.choice:hover { border-color: var(--muted); }
+.choice strong { font-family: var(--font-display); font-weight: 600; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+.choice strong i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.choice .tags { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.choice[aria-checked="true"] { border-color: var(--hazard); box-shadow: inset 0 0 0 1px var(--hazard); }
+.choice.custom { border-style: dashed; }
+.choices.rival .choice[aria-checked="true"] { border-color: var(--rival); box-shadow: inset 0 0 0 1px var(--rival); }
+.diff { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; margin-top: 6px; background: var(--line); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+.diff button { border: 0; border-radius: 0; padding: 5px 4px; font-size: 13px; letter-spacing: 0.04em; background: var(--panel); }
+.diff button[aria-pressed="true"] { background: var(--rival); color: #fff; }
+.diff button.x[aria-pressed="true"] { background: #7a1418; color: #fff; box-shadow: inset 0 0 0 1px var(--rival); }
+.choices.rival .choice[aria-checked="false"] .diff button[aria-pressed="true"] { background: var(--line); color: var(--ink); }
+
+.side { display: grid; gap: 14px; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-size: 13px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.pill.good { color: var(--good); border-color: var(--good); }
+.pill.bad { color: var(--rival); border-color: var(--rival); }
+.pill.hot { color: #1a1400; background: var(--hazard); border-color: var(--hazard); }
+.pill.info { color: var(--info); border-color: var(--info); }
+
+/* Taller */
+.shop { display: grid; gap: 14px; }
+.field { display: grid; gap: 6px; }
+.field > span { font-family: var(--font-display); font-weight: 600; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opts button { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-weight: 500; font-size: 13.5px; padding: 6px 10px; display: inline-flex; gap: 6px; align-items: baseline; }
+.opts button small { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-weight: 400; }
+.opts button[aria-pressed="true"] { border-color: var(--hazard); background: color-mix(in srgb, var(--hazard) 14%, var(--panel-2)); }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.swatches button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); }
+.swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.namein { font-family: var(--font-body); font-size: 15px; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; width: 100%; max-width: 280px; }
+.shop-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 260px); gap: 18px; align-items: start; }
+@media (max-width: 720px) { .shop-grid { grid-template-columns: minmax(0, 1fr); } }
+.weigh { display: grid; gap: 8px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+.weigh .big { font-family: var(--font-mono); font-size: 22px; font-variant-numeric: tabular-nums; }
+.weigh .big small { font-size: 13px; color: var(--muted); }
+.wbar { position: relative; height: 12px; background: var(--panel); border-radius: 3px; overflow: hidden; }
+.wbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--good); }
+.wbar i.over { background: var(--rival); }
+.wmsg { font-size: 13px; color: var(--muted); }
+.wmsg.bad { color: var(--rival); }
+.stats { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; font-size: 13px; }
+.stats .sb { height: 6px; background: var(--panel); border-radius: 3px; overflow: hidden; }
+.stats .sb i { display: block; height: 100%; background: var(--hazard); }
+.stats .n { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+.tele { display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 64px; gap: 10px; align-items: center; }
+.row .lbl { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 14px; }
+.row .val { font-family: var(--font-mono); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.row .det { grid-column: 2 / 4; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); margin-top: -6px; font-variant-numeric: tabular-nums; }
+.bar { position: relative; height: 10px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+.bar .fill { position: absolute; top: 0; bottom: 0; background: var(--hazard); }
+.bar.center::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--muted); }
+.bar .fill.rpm { background: var(--info); }
+.dmglist { display: grid; gap: 4px; font-size: 13px; margin: 0; padding: 0; list-style: none; }
+.dmglist li { display: flex; justify-content: space-between; gap: 8px; }
+.dmglist li span:last-child { font-family: var(--font-mono); font-size: 12px; }
+.ok { color: var(--good); }
+.warnc { color: var(--hazard); }
+.badc { color: var(--rival); }
+
+.sets { display: grid; gap: 12px; }
+.set { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
+.set label { font-weight: 500; font-size: 14px; }
+.set output { font-family: var(--font-mono); font-size: 13px; color: var(--hazard); font-variant-numeric: tabular-nums; }
+.set input[type="range"] { grid-column: 1 / 3; width: 100%; accent-color: var(--hazard); }
+.set small { grid-column: 1 / 3; color: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.check input { accent-color: var(--hazard); width: 16px; height: 16px; }
+pre.code { margin: 0; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; background: #0b0f13; border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow-x: auto; white-space: pre; user-select: all; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btnrow .msg { color: var(--good); font-size: 13px; }
+
+.keys { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font-size: 13.5px; }
+.keys kbd { font-family: var(--font-mono); font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; color: var(--ink); white-space: nowrap; }
+.keys .k { white-space: nowrap; }
+.keys .d { color: var(--muted); }
+
+.serial { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; background: #0b0f13; border: 1px solid var(--line); border-radius: 6px; height: 240px; overflow: auto; padding: 8px 10px; white-space: pre; }
+.serial .ARMA { color: var(--hazard); }
+.serial .FAILSAF { color: var(--rival); }
+.serial .BT { color: var(--info); }
+.serial .SIM { color: var(--muted); font-style: italic; }
+.serial .DANO { color: #f08a5d; font-style: italic; }
+.serial .TURBO { color: var(--info); }
+.serial .ESTADO { color: #9fb0c0; }
+.serial-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.serial-head label { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+
+.touch { display: none; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; user-select: none; -webkit-user-select: none; padding-bottom: 18px; }
+.touch.on { display: grid; }
+.seg.full { display: grid; grid-template-columns: repeat(3, 1fr); }
+.seg.full button { padding: 8px 6px; font-size: 14px; }
+.padtest { display: flex; flex-wrap: wrap; gap: 6px; }
+.padtest span { font-family: var(--font-mono); font-size: 11.5px; padding: 3px 7px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+.padtest span.on { color: #0d1a12; background: var(--good); border-color: var(--good); }
+.padmap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 13px; }
+.padmap b { font-family: var(--font-mono); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.padmap span { color: var(--muted); }
+.stick { width: 132px; height: 132px; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); position: relative; touch-action: none; justify-self: center; }
+.stick.vert { width: 76px; border-radius: 38px; }
+.stick .knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: var(--panel-2); border: 2px solid var(--hazard); }
+.stick .cap { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--muted); font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.tbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tbtns button { padding: 12px 10px; touch-action: none; }
+@media (prefers-reduced-motion: reduce) { .hpbar i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Arena de <span>combate</span></h1>
+      <p class="sub">Practica con los mismos controles y la misma lógica que el código del ESP32. Elige o monta tu robot en el taller, escoge rival y dificultad, y cambia a 3D cuando quieras.</p>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Modo de juego">
+        <button id="modeFight" aria-pressed="true">Combate</button>
+        <button id="modeFree" aria-pressed="false">Práctica libre</button>
+      </div>
+      <div class="seg" role="group" aria-label="Vista">
+        <button id="view2d" aria-pressed="true">2D</button>
+        <button id="view3d" aria-pressed="false">3D</button>
+      </div>
+      <div class="seg" role="group" aria-label="Cámara 3D" id="camSeg" hidden>
+        <button id="camChase" aria-pressed="true">Detrás</button>
+        <button id="camDriver" aria-pressed="false">Piloto</button>
+        <button id="camTop" aria-pressed="false">Cenital</button>
+      </div>
+      <button id="cut" class="warn" aria-pressed="false">Cortar señal</button>
+      <button id="restart">Otra ronda</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="left">
+      <div class="stage" id="stage">
+        <canvas id="c2d" tabindex="0" aria-label="Arena de combate en 2D"></canvas>
+        <canvas id="c3d" tabindex="0" aria-label="Arena de combate en 3D" hidden></canvas>
+        <div class="hud">
+          <div class="hp me"><span class="name" id="hudMe">Tú</span><div class="hpbar"><i id="hpMe" style="width:100%"></i></div></div>
+          <div class="timer" id="hudTimer">3:00</div>
+          <div class="hp them"><span class="name" id="hudThem">Rival</span><div class="hpbar"><i id="hpThem" style="width:100%"></i></div></div>
+          <div class="status" id="hudStatus"></div>
+          <div class="banner" id="banner" hidden><b id="bannerT"></b><span id="bannerS"></span></div>
+        </div>
+      </div>
+      <p class="hint" id="hint"></p>
+      <div class="touch" id="touchPad" aria-label="Mando en pantalla">
+        <div class="stick" id="stickL"><div class="knob"></div><div class="cap">Tracción</div></div>
+        <div class="tbtns">
+          <button data-hold="start">Start</button>
+          <button data-hold="a">Parar</button>
+          <button data-hold="y" id="touchTurbo">Turbo</button>
+        </div>
+        <div class="stick vert" id="stickR"><div class="knob"></div><div class="cap">Arma</div></div>
+      </div>
+
+      <section class="pick">
+        <h2>Tu robot</h2>
+        <div class="choices" id="pickBot" role="radiogroup" aria-label="Tu robot"></div>
+      </section>
+
+      <section class="card" id="shopCard">
+        <div class="card-head"><h2>Taller: configura tu robot</h2><span class="hint" id="shopFrom"></span></div>
+        <div class="shop-grid">
+          <div class="shop">
+            <div class="field"><span>Nombre</span><input class="namein" id="cfgName" maxlength="18" autocomplete="off"></div>
+            <div class="field"><span>Arma (solo una · se controla con I / K)</span><div class="opts" id="optWeapon"></div><p class="hint" id="weaponHint"></p></div>
+            <div class="field"><span>Blindaje</span><div class="opts" id="optArmor"></div></div>
+            <div class="field"><span>Motores de tracción</span><div class="opts" id="optDrive"></div></div>
+            <div class="field"><span>Turbo (botón Y del mando · tecla Y)</span><div class="opts" id="optTurbo"></div><p class="hint">Mientras lo mantienes vas un 34 % más rápido, pero el arma pierde fuerza: el brushless no pasa del 50 % y el servo se mueve a la mitad de velocidad.</p></div>
+            <div class="field"><span>Color</span><div class="swatches" id="optColor"></div></div>
+          </div>
+          <div class="weigh">
+            <span class="hint">Peso total · categoría escarabajo</span>
+            <div class="big" id="wTotal">0 g <small>/ 1.500 g</small></div>
+            <div class="wbar"><i id="wBar"></i></div>
+            <div class="wmsg" id="wMsg"></div>
+            <div class="stats" id="wStats"></div>
+            <p class="hint">Incluye 380 g fijos: ESP32, L298N mini, ESC, batería 2S, ruedas y chasis.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="pick">
+        <h2>Rival</h2>
+        <div class="choices rival" id="pickEnemy" role="radiogroup" aria-label="Rival"></div>
+      </section>
+    </div>
+
+    <div class="side">
+      <section class="card">
+        <h2>Control</h2>
+        <div class="seg full" role="group" aria-label="Forma de controlar el robot">
+          <button id="inKeys" aria-pressed="true">Teclado</button>
+          <button id="inTouch" aria-pressed="false">En pantalla</button>
+          <button id="inPad" aria-pressed="false">Mando USB / Xbox</button>
+        </div>
+        <p class="hint" id="inputStatus"></p>
+        <div id="padBox" hidden>
+          <div class="padtest" id="padTest"></div>
+          <div class="btnrow" style="margin-top:10px"><button id="wizStart">Configurar botones</button><button id="wizReset">Distribución estándar</button></div>
+          <p class="hint" id="wizText" style="margin-top:8px"></p>
+          <div class="padmap" style="margin-top:10px">
+            <b>Stick izq.</b><span>mover el robot</span>
+            <b>Stick der. ↕</b><span>arma (potencia o servo)</span>
+            <b>START</b><span>armar / desarmar el arma</span>
+            <b>A</b><span>parada instantánea del arma</span>
+            <b>Y</b><span>turbo (si lo llevas)</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Estado del ESP32</h2>
+        <div class="pills"><span class="pill" id="pConn">Arrancando</span><span class="pill" id="pArm">Desarmada</span><span class="pill" id="pSrc">—</span><span class="pill bad" id="pInv" hidden>Volcado</span></div>
+        <div class="tele">
+          <div class="row"><span class="lbl">Motor izq.</span><div class="bar center"><div class="fill" id="bIzq"></div></div><span class="val" id="vIzq">0</span><span class="det" id="dIzq">IN1 0 · IN2 0</span></div>
+          <div class="row"><span class="lbl">Motor der.</span><div class="bar center"><div class="fill" id="bDer"></div></div><span class="val" id="vDer">0</span><span class="det" id="dDer">IN3 0 · IN4 0</span></div>
+          <div class="row"><span class="lbl">Servo</span><div class="bar"><div class="fill" id="bServo"></div></div><span class="val" id="vServo">90°</span><span class="det" id="dServo">pulso 1500 µs · GPIO 18</span></div>
+          <div class="row"><span class="lbl">Brushless</span><div class="bar"><div class="fill" id="bArma"></div></div><span class="val" id="vArma">0 %</span><span class="det" id="dArma">pulso 1000 µs · GPIO 19</span></div>
+          <div class="row"><span class="lbl">Giro real</span><div class="bar"><div class="fill rpm" id="bRpm"></div></div><span class="val" id="vRpm">0 %</span><span class="det">el arma tarda en coger vueltas</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Daños de tu robot</h2>
+        <ul class="dmglist">
+          <li><span>Blindaje</span><span id="dmArmor" class="ok">intacto</span></li>
+          <li><span>Motor izquierdo</span><span id="dmL" class="ok">100 %</span></li>
+          <li><span>Motor derecho</span><span id="dmR" class="ok">100 %</span></li>
+          <li><span>Arma principal</span><span id="dmW" class="ok">100 %</span></li>
+        </ul>
+        <p class="hint">Con un motor dañado el robot tira hacia un lado: corrígelo con el stick.</p>
+      </section>
+
+      <section class="card">
+        <h2>Ajustes de práctica</h2>
+        <div class="sets">
+          <div class="set"><label for="sVmax">Velocidad máxima</label><output id="oVmax">255</output><input type="range" id="sVmax" min="80" max="255" step="5" value="255"><small>VELOCIDAD_MAX_TRACCION</small></div>
+          <div class="set"><label for="sSens">Sensibilidad de giro</label><output id="oSens">100 %</output><input type="range" id="sSens" min="30" max="100" step="5" value="100"><small>nuevo: SENSIBILIDAD_GIRO</small></div>
+          <div class="set"><label for="sExpo">Curva expo de los sticks</label><output id="oExpo">0 %</output><input type="range" id="sExpo" min="0" max="80" step="5" value="0"><small>nuevo: EXPO_STICK · más expo = más fino en el centro</small></div>
+          <div class="set"><label for="sZm">Zona muerta del stick</label><output id="oZm">50</output><input type="range" id="sZm" min="0" max="150" step="5" value="50"><small>ZONA_MUERTA_STICK (de 512)</small></div>
+          <div class="set"><label for="sRampa">Rampa del arma</label><output id="oRampa">60 %/s</output><input type="range" id="sRampa" min="20" max="200" step="10" value="60"><small>ARMA_RAMPA_PORC_SEG</small></div>
+          <label class="check"><input type="checkbox" id="sInc" checked> Arma en modo incremental (MODO_ARMA_INCREMENTAL)</label>
+        </div>
+        <div class="btnrow"><button id="toCode">Ver código para el ESP32</button><button id="resetSets">Valores del código</button></div>
+        <div id="codeBox" hidden>
+          <pre class="code" id="codeOut"></pre>
+          <div class="btnrow" style="margin-top:8px"><button id="copyCode">Copiar</button><span class="msg" id="copyMsg"></span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Controles</h2>
+        <div class="keys">
+          <span class="k"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span class="d">Stick izquierdo: mover el robot</span>
+          <span class="k"><kbd>I</kbd> <kbd>K</kbd></span><span class="d">Stick derecho, eje Y: el arma. Spinner: sube / baja la potencia. Servo: mueve el elevador, la pala o el martillo</span>
+          <span class="k"><kbd>Enter</kbd></span><span class="d">START: armar o desarmar el arma</span>
+          <span class="k"><kbd>Espacio</kbd></span><span class="d">Botón de abajo del rombo: parada instantánea</span>
+          <span class="k"><kbd>Y</kbd></span><span class="d">Botón Y (arriba del rombo): turbo, si lo has montado en el taller</span>
+          <span class="k"><kbd>V</kbd> · <kbd>C</kbd> · <kbd>R</kbd></span><span class="d">Cambiar 2D/3D · cambiar cámara · otra ronda</span>
+        </div>
+        <p class="hint" id="servoHelp"></p>
+      </section>
+
+      <section class="card">
+        <div class="serial-head"><h2>Monitor serie · 115200</h2><label><input type="checkbox" id="showEstado" checked> Resumen cada segundo</label></div>
+        <div class="serial" id="serial" role="log" aria-live="off"></div>
+        <p class="hint">Las líneas en cursiva (SIM y DANO) son de la simulación; el ESP32 real no las imprime.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  // ===================== Piezas del taller =====================
+  const BASE_W = 380, LIMIT_W = 1500;
+  // Una sola arma por robot: o brushless (spinner) o servo, nunca las dos
+  const WEAPONS = {
+    wedge:   { name: 'Cuña', w: 120, weapon: 'wedge', dmg: 4, help: 'Arma: cuña, sin motor. Mete la punta bajo el rival y empújalo contra los muros o al foso. I / K no hacen nada.' },
+    bar:     { name: 'Barra horizontal', w: 320, weapon: 'bar', reach: 40, wr: 34, dmg: 24, kb: 420, recoil: 170, spinUp: 1.4, help: 'Arma: barra horizontal con brushless. Pulsa START (Enter), y sube la potencia con I y bájala con K.' },
+    hdisc:   { name: 'Disco horizontal', w: 420, weapon: 'hdisc', reach: 50, wr: 46, dmg: 32, kb: 520, recoil: 260, spinUp: 0.75, help: 'Arma: disco horizontal con brushless. Pulsa START (Enter), y sube la potencia con I y bájala con K. Tarda en coger vueltas.' },
+    vdisc:   { name: 'Disco vertical', w: 360, weapon: 'vdisc', reach: 40, ww: 12, rad: 20, dmg: 28, kb: 200, up: 420, recoil: 210, spinUp: 1.1, help: 'Arma: disco vertical con brushless. Pulsa START (Enter), y sube la potencia con I y bájala con K.' },
+    drum:    { name: 'Tambor', w: 380, weapon: 'vdisc', reach: 32, ww: 40, rad: 16, dmg: 22, kb: 170, up: 360, recoil: 140, spinUp: 1.0, help: 'Arma: tambor con brushless. Pulsa START (Enter), y sube la potencia con I y bájala con K.' },
+    lift:    { name: 'Elevador', w: 170, weapon: 'none', servo: 'lift', help: 'Arma: elevador con el servo. Con el rival delante, sube de golpe con I para levantarlo. Si te vuelcan, I del todo te endereza.' },
+    flipper: { name: 'Pala volteadora', w: 200, weapon: 'none', servo: 'flipper', dmg: 8, help: 'Arma: pala con el servo. Con el rival delante, sube de golpe con I para voltearlo. Si te vuelcan, I del todo te endereza.' },
+    hammer:  { name: 'Martillo', w: 220, weapon: 'none', servo: 'hammer', dmg: 18, help: 'Arma: martillo con el servo. Levántalo con I y suelta para que caiga sobre el rival. Si te vuelcan, I del todo te endereza.' }
+  };
+  const ARMOR = {
+    light:  { name: 'Ligero', note: 'aluminio', w: 250, hp: 75 },
+    medium: { name: 'Medio', note: 'policarbonato', w: 400, hp: 100 },
+    heavy:  { name: 'Pesado', note: 'acero', w: 600, hp: 135 }
+  };
+  const DRIVE = {
+    normal: { name: 'Normales', w: 200, speed: 1, grip: 1 },
+    fast:   { name: 'Rápidos', w: 200, speed: 1.15, grip: 0.8 },
+    torque: { name: 'Con reductora', w: 260, speed: 0.9, grip: 1.35 }
+  };
+  const COLORS = ['#f2b705', '#6aa8e8', '#3ecf8e', '#ff7a1a', '#b49cf5'];
+
+  const PRESETS = {
+    elevador:   { name: 'Elevador', blurb: 'Elevador con el servo y blindaje pesado: levanta al rival.', cfg: { weapon: 'lift', armor: 'heavy', drive: 'normal' } },
+    vertical:   { name: 'Disco vertical', blurb: 'Lanza al rival por los aires y puede volcarlo.', cfg: { weapon: 'vdisc', armor: 'medium', drive: 'normal' } },
+    horizontal: { name: 'Disco horizontal', blurb: 'Mucho alcance y empujón lateral, pero tarda en coger vueltas.', cfg: { weapon: 'hdisc', armor: 'medium', drive: 'normal' } },
+    cuna:       { name: 'Cuña', blurb: 'Sin motor de arma: blindado y rápido, gana empujando.', cfg: { weapon: 'wedge', armor: 'heavy', drive: 'fast' } },
+    spinner:    { name: 'Spinner', blurb: 'Barra horizontal con motores con reductora: empuja y golpea.', cfg: { weapon: 'bar', armor: 'medium', drive: 'torque' } },
+    tambor:     { name: 'Tambor', blurb: 'Tambor vertical ancho: fácil de acertar.', cfg: { weapon: 'drum', armor: 'medium', drive: 'normal' } },
+    volteador:  { name: 'Volteador', blurb: 'Pala con el servo y mucho blindaje.', cfg: { weapon: 'flipper', armor: 'heavy', drive: 'torque' } },
+    martillo:   { name: 'Martillo', blurb: 'Hacha con el servo y mucho blindaje.', cfg: { weapon: 'hammer', armor: 'heavy', drive: 'normal' } }
+  };
+  const TURBO_W = 30, TURBO_SPEED = 255 / 190, TURBO_ARMA = 50;
+  const weightOf = cfg => BASE_W + WEAPONS[cfg.weapon].w + ARMOR[cfg.armor].w + DRIVE[cfg.drive].w + (cfg.turbo ? TURBO_W : 0);
+  function buildDef(cfg) {
+    const m = WEAPONS[cfg.weapon], dr = DRIVE[cfg.drive], weight = weightOf(cfg);
+    return Object.assign({}, m, {
+      weaponId: cfg.weapon, servo: m.servo || null, armorId: cfg.armor, hp: ARMOR[cfg.armor].hp, turbo: !!cfg.turbo,
+      speed: dr.speed * (1.1 - (weight - 1000) / 5000), grip: dr.grip, weight,
+      name: cfg.name, color: cfg.color || COLORS[0], spinner: ['bar', 'hdisc', 'vdisc'].includes(m.weapon)
+    });
+  }
+
+  const ENEMIES = {
+    cuna: { name: 'Cuña', blurb: 'Rápida y agresiva: te empuja contra los muros y hacia el foso.', tags: 'empuje · 100 de vida', weapon: 'wedge', speed: 0.85, turn: 2.4, hp: 100, dmg: 3, grip: 1.2, weight: 1400 },
+    spinner: { name: 'Spinner', blurb: 'Barra horizontal que gira siempre. No te acerques de lado.', tags: 'barra · 100 de vida', weapon: 'bar', reach: 40, wr: 36, speed: 0.6, turn: 1.8, hp: 100, dmg: 16, kb: 380, recoil: 160, spinUp: 0.9, grip: 1, weight: 1450 },
+    tambor: { name: 'Tambor', blurb: 'Tambor vertical ancho: te lanza hacia arriba y puede volcarte.', tags: 'tambor · 110 de vida', weapon: 'vdisc', reach: 32, ww: 40, rad: 16, speed: 0.7, turn: 2.0, hp: 110, dmg: 14, kb: 170, up: 360, recoil: 140, spinUp: 1.0, grip: 1, weight: 1450 },
+    volteador: { name: 'Volteador', blurb: 'Pala neumática: te voltea si te quedas delante.', tags: 'volteo · 120 de vida', weapon: 'flipper', speed: 0.75, turn: 2.2, hp: 120, dmg: 5, grip: 1.1, weight: 1480 },
+    martillo: { name: 'Martillo', blurb: 'Hacha que cae desde arriba cuando estás delante. Lento pero duro.', tags: 'martillo · 140 de vida', weapon: 'hammer', speed: 0.55, turn: 1.6, hp: 140, dmg: 13, grip: 1.3, weight: 1500 }
+  };
+  for (const e of Object.values(ENEMIES)) e.spinner = ['bar', 'hdisc', 'vdisc'].includes(e.weapon);
+  const DIFFS = [['Fácil', 1], ['Normal', 3], ['Difícil', 5], ['Extremo', 7]];
+  const EXTREMO = 3;
+
+  // ===================== Ajustes guardados =====================
+  const DEFAULTS = { vmax: 255, sens: 100, expo: 0, zm: 50, rampa: 60, inc: true, diffs: {}, padMaps: {}, bot: 'elevador', enemy: 'cuna', view: '2d', cam: 'chase', input: (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'touch' : 'keys',
+    custom: { name: 'Mi robot', weapon: 'bar', armor: 'medium', drive: 'normal', turbo: false, color: COLORS[1] } };
+  let S = Object.assign({}, DEFAULTS);
+  try { const saved = JSON.parse(localStorage.getItem('arenaBattlebot') || 'null'); if (saved) S = Object.assign(S, saved); } catch (e) { /* sin almacenamiento */ }
+  if (!S.diffs || typeof S.diffs !== 'object') S.diffs = {};
+  if (!S.padMaps || typeof S.padMaps !== 'object') S.padMaps = {};
+  const validCfg = c => c && WEAPONS[c.weapon] && ARMOR[c.armor] && DRIVE[c.drive] && weightOf(c) <= LIMIT_W;
+  if (!validCfg(S.custom)) S.custom = Object.assign({}, DEFAULTS.custom);
+  if (!PRESETS[S.bot] && S.bot !== 'custom') S.bot = 'elevador';
+  if (!ENEMIES[S.enemy]) S.enemy = 'cuna';
+  const save = () => { try { localStorage.setItem('arenaBattlebot', JSON.stringify(S)); } catch (e) { /* nada */ } };
+  const currentCfg = () => S.bot === 'custom' ? Object.assign({}, S.custom) : Object.assign({ name: PRESETS[S.bot].name, color: COLORS[0] }, PRESETS[S.bot].cfg);
+  // borrador del taller: parte del robot elegido, pero se guarda con el nombre y color de tu diseño
+  const draftFrom = () => S.bot === 'custom' ? Object.assign({}, S.custom) : Object.assign({}, PRESETS[S.bot].cfg, { name: S.custom.name || 'Mi robot', color: S.custom.color || COLORS[1] });
+
+  const CFG = { SERVO_US_MIN: 500, SERVO_US_MAX: 2500, ANG_MIN: 0, ANG_MAX: 180, ESC_MIN: 1000, ESC_MAX: 2000, ESC_ARMADO_MS: 3000, ZM_GAT: 40, PERIODO_CONTROL: 20, PERIODO_ESTADO: 1000, UMB_MOTOR: 8, UMB_SERVO: 2, UMB_ARMA: 1 };
+  const W = 800, WALL = 22, R = 32;
+  const PIT = { x: 652, y: 652, w: 108, h: 108 };
+  const ROUND_S = 180;
+  const css = getComputedStyle(document.documentElement);
+  const C = k => css.getPropertyValue(k).trim();
+  const COL = { hazard: C('--hazard'), rival: C('--rival'), ink: C('--ink'), muted: C('--muted'), info: C('--info'), good: C('--good') };
+
+  // ===================== Monitor serie =====================
+  const serial = $('serial'), showEstado = $('showEstado');
+  const t0 = performance.now();
+  const millis = () => performance.now() - t0;
+  let lines = 0;
+  function LOG(tag, msg) {
+    if (tag === 'ESTADO' && !showEstado.checked) return;
+    const atBottom = serial.scrollHeight - serial.scrollTop - serial.clientHeight < 30;
+    const div = document.createElement('div');
+    div.className = tag;
+    div.textContent = `[${String(Math.floor(millis())).padStart(9, ' ')} ms][${tag.padEnd(7, ' ')}] ${msg}`;
+    serial.appendChild(div);
+    if (++lines > 300) { serial.removeChild(serial.firstChild); lines--; }
+    if (atBottom) serial.scrollTop = serial.scrollHeight;
+  }
+  const pad = (n, w) => String(n).padStart(w, ' ');
+
+  // ===================== Entradas =====================
+  const keys = new Set();
+  const touch = { lx: 0, ly: 0, ry: 0, start: false, a: false, y: false };
+  let signalCut = false, restartReq = false;
+  window.addEventListener('keydown', e => {
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || ((t.tagName === 'BUTTON' || (t.getAttribute && t.getAttribute('role') === 'radio')) && (e.code === 'Enter' || e.code === 'Space')))) return;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.code)) e.preventDefault();
+    if (!e.repeat) {
+      if (e.code === 'KeyR') restartReq = true;
+      if (e.code === 'KeyV') setView(S.view === '2d' ? '3d' : '2d');
+      if (e.code === 'KeyC' && S.view === '3d') setCam(S.cam === 'chase' ? 'driver' : S.cam === 'driver' ? 'top' : 'chase');
+    }
+    keys.add(e.code);
+  });
+  window.addEventListener('keyup', e => keys.delete(e.code));
+  window.addEventListener('blur', () => keys.clear());
+
+  let padBlocked = !navigator.getGamepads;
+  function getPad() {
+    try {
+      const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const g of gps) if (g && g.connected) return g;
+    } catch (e) { padBlocked = true; }
+    return null;
+  }
+  window.addEventListener('gamepadconnected', e => LOG('SIM', `El navegador ha detectado un mando: ${e.gamepad.id}`));
+
+  function readInputs(src) {
+    if (src === 'pad') {
+      const g = getPad();
+      if (g) {
+        if (wiz) return { lx: 0, ly: 0, ry: 0, start: false, a: false, y: false }; // configurando: robot quieto
+        const v = padValues(g);
+        return { lx: Math.round(v.lx * 511), ly: Math.round(v.ly * 511), ry: Math.round(v.ry * 511), start: v.start, a: v.a, y: v.y };
+      }
+    }
+    const useKeys = S.input === 'keys', useTouch = S.input === 'touch';
+    const k = c => useKeys && keys.has(c);
+    const tv = n => useTouch ? touch[n] : 0;
+    const axis = (neg, pos, t) => { const kv = (pos ? 1 : 0) - (neg ? 1 : 0); t = useTouch ? t : 0; return Math.round((Math.abs(t) > Math.abs(kv) ? t : kv) * 511); };
+    return {
+      lx: axis(k('KeyA') || k('ArrowLeft'), k('KeyD') || k('ArrowRight'), touch.lx),
+      ly: axis(k('KeyW') || k('ArrowUp'), k('KeyS') || k('ArrowDown'), touch.ly),
+      ry: axis(k('KeyI'), k('KeyK'), touch.ry),
+      y: k('KeyY') || !!tv('y'),
+      start: k('Enter') || k('NumpadEnter') || !!tv('start'),
+      a: k('Space') || !!tv('a')
+    };
+  }
+
+  // ===================== Firmware (port del loop del ESP32) =====================
+  const fw = { booted: false, src: null, armada: false, vel: 0, failsafe: true, mIzq: 0, mDer: 0, servo: 90, escUs: CFG.ESC_MIN, logIzq: 9999, logDer: 9999, logServo: 9999, logArma: -999, prev: { start: false, a: false, y: false }, tEstado: 0, tEspera: -99999, tAviso: -99999, turbo: false, logTurboArma: false };
+  const zonaMuerta = (v, zm) => Math.abs(v) < zm ? 0 : v;
+  const constrain = (v, a, b) => Math.min(b, Math.max(a, v));
+  const stickA255 = v => constrain(Math.trunc(v * 255 / 511), -255, 255);
+  const map = (x, a, b, c, d) => Math.trunc((x - a) * (d - c) / (b - a) + c);
+  const aplicarExpo = v => { const n = v / 511, e = S.expo / 100; return Math.trunc(((1 - e) * n + e * n * n * n) * 511); };
+
+  function moverTraccion(izq, der) {
+    fw.mIzq = izq; fw.mDer = der;
+    if (Math.abs(izq - fw.logIzq) >= CFG.UMB_MOTOR || Math.abs(der - fw.logDer) >= CFG.UMB_MOTOR || ((izq === 0) !== (fw.logIzq === 0)) || ((der === 0) !== (fw.logDer === 0))) {
+      let accion;
+      if (izq === 0 && der === 0) accion = 'PARADO';
+      else if (izq > 0 && der > 0) accion = izq > der + 30 ? 'AVANZA girando DERECHA' : der > izq + 30 ? 'AVANZA girando IZQUIERDA' : 'AVANZA recto';
+      else if (izq < 0 && der < 0) accion = izq < der - 30 ? 'RETROCEDE girando DERECHA' : der < izq - 30 ? 'RETROCEDE girando IZQUIERDA' : 'RETROCEDE recto';
+      else if (izq >= 0 && der <= 0) accion = 'GIRA sobre si mismo a la DERECHA';
+      else accion = 'GIRA sobre si mismo a la IZQUIERDA';
+      LOG('MOTOR', `Izq=${pad(izq, 4)}  Der=${pad(der, 4)}  -> ${accion}`);
+      fw.logIzq = izq; fw.logDer = der;
+    }
+  }
+  function moverServo(ang) {
+    ang = constrain(ang, CFG.ANG_MIN, CFG.ANG_MAX);
+    fw.servo = ang;
+    const us = map(ang, 0, 180, CFG.SERVO_US_MIN, CFG.SERVO_US_MAX);
+    if (Math.abs(ang - fw.logServo) >= CFG.UMB_SERVO) { LOG('SERVO', `Angulo=${pad(ang, 3)} grados (pulso ${us} us)`); fw.logServo = ang; }
+  }
+  function actualizarArma() {
+    // con turbo el arma no pasa del 50 % (la bateria se reparte con la traccion)
+    const salida = fw.turbo ? Math.min(fw.vel, TURBO_ARMA) : fw.vel;
+    fw.escUs = constrain(CFG.ESC_MIN + Math.trunc((CFG.ESC_MAX - CFG.ESC_MIN) * salida / 100), CFG.ESC_MIN, CFG.ESC_MAX);
+    const limitada = fw.turbo && fw.vel > TURBO_ARMA;
+    if (limitada !== fw.logTurboArma) { if (limitada) LOG('TURBO', `Arma limitada al ${TURBO_ARMA} % mientras dura el turbo`); fw.logTurboArma = limitada; }
+    if (Math.abs(fw.vel - fw.logArma) >= CFG.UMB_ARMA || (fw.vel === 0 && fw.logArma !== 0)) {
+      LOG('ARMA', `Brushless ${fw.vel.toFixed(1).padStart(5, ' ')} % (pulso ${fw.escUs} us) ${fw.armada ? '[ARMADA]' : '[DESARMADA]'}`);
+      fw.logArma = fw.vel;
+    }
+  }
+  function activarFailsafe(motivo) {
+    if (!fw.failsafe) { LOG('FAILSAF', `!!! FAILSAFE ACTIVADO: ${motivo} !!!`); LOG('FAILSAF', 'Motores parados, brushless al minimo, arma DESARMADA'); }
+    fw.failsafe = true;
+    moverTraccion(0, 0);
+    fw.armada = false; fw.vel = 0; fw.turbo = false;
+    actualizarArma();
+  }
+  function onConectado(src) {
+    LOG('BT', '*** MANDO CONECTADO correctamente ***');
+    if (src === 'pad') { const g = getPad(); LOG('BT', `Modelo: ${g ? g.id : 'mando'}`); }
+    else LOG('BT', `Modelo: ${S.input === 'touch' ? 'mando en pantalla' : 'teclado'} (mando virtual)`);
+    LOG('BT', 'LED de jugador 1 enviado al mando');
+    fw.prev = { start: false, a: false };
+  }
+  function bootLogs() {
+    LOG('SISTEMA', '==============================================');
+    LOG('SISTEMA', '  BATTLEBOT ESP32 + Bluepad32 - arrancando');
+    LOG('SISTEMA', '==============================================');
+    LOG('SISTEMA', 'Chip: ESP32-D0WD-V3 rev 3, 2 nucleos, 240 MHz');
+    LOG('ARMA', 'Configurando senal del ESC en pin 19');
+    LOG('ARMA', `ESC al minimo (1000 us). Esperando ${CFG.ESC_ARMADO_MS} ms para que se arme...`);
+  }
+  function bootLogs2() {
+    LOG('ARMA', 'ESC inicializado');
+    LOG('MOTOR', 'Configurando L298N mini: IZQ(26,27) DER(32,33)');
+    LOG('SERVO', 'Configurando servo en pin 18 (rango 0-180 grados)');
+    moverTraccion(0, 0); moverServo(90);
+    LOG('BT', 'Bluetooth iniciado');
+    LOG('SISTEMA', 'Arma DESARMADA por seguridad. Pulsa START/+/MENU para armarla.');
+    LOG('SISTEMA', 'Setup terminado.');
+  }
+
+  function controlTick(dt) {
+    const now = millis();
+    if (!fw.booted) { if (now < CFG.ESC_ARMADO_MS) return; fw.booted = true; bootLogs2(); }
+    const src = signalCut ? null : S.input === 'pad' ? (getPad() ? 'pad' : null) : 'virtual';
+    if (src !== fw.src) {
+      if (fw.src && !src) { LOG('BT', '*** MANDO DESCONECTADO ***'); activarFailsafe('mando desconectado'); }
+      else if (src) onConectado(src);
+      fw.src = src;
+    }
+    if (!src) {
+      activarFailsafe('mando no conectado');
+      if (now - fw.tEspera > 3000) { LOG('BT', 'Esperando conexion del mando...'); fw.tEspera = now; }
+      return;
+    }
+    if (fw.failsafe) { fw.failsafe = false; LOG('FAILSAF', 'Control activo (arma DESARMADA hasta pulsar START).'); }
+
+    const p = readInputs(src);
+    const pdef = game.p.def;
+    const edge = (name, cur, key) => { if (cur !== fw.prev[key]) LOG('BOTON', `${name} ${cur ? 'pulsado' : 'soltado'}`); };
+    edge('START / + / MENU', p.start, 'start');
+    edge('Boton ABAJO del rombo (A Xbox / B Nintendo)', p.a, 'a');
+    edge('Boton ARRIBA del rombo (Y Xbox / X Nintendo)', p.y, 'y');
+    const turbo = !!(pdef.turbo && p.y);
+    if (turbo !== fw.turbo) { fw.turbo = turbo; LOG('TURBO', turbo ? '>>> TURBO activado: traccion al maximo, arma limitada <<<' : 'Turbo desactivado'); }
+    if (p.y && !fw.prev.y && !pdef.turbo) LOG('TURBO', 'Este robot no lleva turbo (montalo en el taller)');
+    if (p.start && !fw.prev.start) { fw.armada = !fw.armada; fw.vel = 0; LOG('ARMA', `>>> Arma ${fw.armada ? 'ARMADA (stick derecho activo)' : 'DESARMADA'} <<<`); }
+    if (p.a && !fw.prev.a) { fw.vel = 0; LOG('ARMA', '>>> PARADA INSTANTANEA del brushless <<<'); }
+    fw.prev = { start: p.start, a: p.a, y: p.y };
+
+    const avance = stickA255(-aplicarExpo(zonaMuerta(p.ly, S.zm)));
+    const giro = Math.trunc(stickA255(aplicarExpo(zonaMuerta(p.lx, S.zm))) * S.sens / 100);
+    let izq = avance + giro, der = avance - giro;
+    const mayor = Math.max(Math.abs(izq), Math.abs(der));
+    if (mayor > 255) { izq = Math.trunc(izq * 255 / mayor); der = Math.trunc(der * 255 / mayor); }
+    izq = Math.trunc(izq * S.vmax / 255); der = Math.trunc(der * S.vmax / 255);
+    moverTraccion(izq, der);
+
+    // Una sola arma, siempre en el stick derecho (I / K)
+    const pot = constrain(-zonaMuerta(p.ry, S.zm), -511, 511); // arriba = positivo
+    if (pdef.servo) moverServo(map(pot, -511, 511, CFG.ANG_MIN, CFG.ANG_MAX));
+    if (pdef.spinner && fw.armada) {
+      if (S.inc) fw.vel += (pot / 511) * S.rampa * dt;
+      else fw.vel = Math.max(0, pot) * 100 / 511;
+      fw.vel = constrain(fw.vel, 0, 100);
+    } else {
+      fw.vel = 0;
+      if (pdef.spinner && pot !== 0 && (now - fw.tAviso > 1500)) { LOG('ARMA', 'Stick del arma movido pero el arma esta DESARMADA (pulsa START)'); fw.tAviso = now; }
+    }
+    actualizarArma();
+
+    if (now - fw.tEstado >= CFG.PERIODO_ESTADO) {
+      fw.tEstado = now;
+      LOG('ESTADO', `LX=${pad(p.lx, 4)} LY=${pad(p.ly, 4)} RY=${pad(p.ry, 4)} | MotIzq=${pad(fw.mIzq, 4)} MotDer=${pad(fw.mDer, 4)} | ${pdef.servo ? `Servo=${pad(fw.servo, 3)}` : `Arma=${fw.vel.toFixed(1).padStart(5, ' ')}% (${fw.escUs} us) ${fw.armada ? 'ARMADA' : 'DESARMADA'}`}`);
+    }
+  }
+
+  // ===================== Simulación =====================
+  const VMAXPX = 270, OMAX = 4.6, GRAV = 1100;
+  let mode = 'fight', game, debrisSeq = 0;
+  const sparks = [], smoke = [], fire = [], debris = [];
+  const diffIdx = id => (S.diffs[id] >= 0 && S.diffs[id] <= EXTREMO) ? S.diffs[id] : 1;
+  const diffVal = () => DIFFS[diffIdx(S.enemy)][1];
+  const diffK = () => 0.6 + 0.12 * diffVal();
+
+  function newBot(def, x, y, a, isPlayer) {
+    return { def, isPlayer, x, y, a, z: 0, vz: 0, wl: 0, wr: 0, kx: 0, ky: 0, v: 0, hp: def.hp, maxHp: def.hp, stun: 0, cd: 0, fall: 0,
+      inverted: false, pendingFlip: false, flipSpin: 0, invT: 0, rightT: 0, rpm: 0, phase: 0, flipT: 0, hammerT: 0, hammerRec: 1, stuckT: 0, revT: 0,
+      stage: 0, motEff: [1, 1], rpmCap: 1, panelLost: false, destroyed: false, destroyT: 0, smokeAcc: 0, dents: [] };
+  }
+  // accesorio de servo: el del jugador lo elige el taller; el rival tiene su arma automática
+  const accOf = b => b.isPlayer ? b.def.servo : (b.def.weapon === 'flipper' ? 'flipper' : b.def.weapon === 'hammer' ? 'hammer' : null);
+
+  function resetRound(log) {
+    const e = ENEMIES[S.enemy];
+    const pdef = buildDef(currentCfg());
+    game = { p: newBot(pdef, 200, 400, 0, true), o: newBot(e, 600, 400, Math.PI, false), t: ROUND_S, over: null, servoReal: fw.servo, servoHist: [], liftCd: 0, respawnT: 0, turboFx: 0 };
+    if (mode === 'fight' && diffIdx(S.enemy) === EXTREMO) { game.o.hp = game.o.maxHp = Math.round(e.hp * 1.25); }
+    sparks.length = 0; smoke.length = 0; fire.length = 0; debris.length = 0;
+    if (log) {
+      fw.armada = false; fw.vel = 0;
+      LOG('SIM', mode === 'fight' ? `Nueva ronda: ${pdef.name} (${pdef.weight} g) contra ${e.name} en ${DIFFS[diffIdx(S.enemy)][0].toLowerCase()} (3:00)` : `Practica libre con ${pdef.name}: el rival se queda quieto con el arma parada`);
+    }
+    if (three) { clearDebris3D(); rebuildBots3D(); }
+    updateHudNames();
+    $('servoHelp').textContent = pdef.help + (pdef.turbo ? ' Mantén Y para el turbo.' : '');
+    $('touchTurbo').hidden = !pdef.turbo;
+    fw.servo = 90; game.servoReal = 90; refreshCode();
+  }
+
+  const inPit = (x, y, m = 0) => x > PIT.x - m && x < PIT.x + PIT.w + m && y > PIT.y - m && y < PIT.y + PIT.h + m;
+  const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+  const local = (from, to) => { const dx = to.x - from.x, dy = to.y - from.y, c = Math.cos(from.a), s = Math.sin(from.a); return { lx: dx * c + dy * s, ly: -dx * s + dy * c }; };
+  const push = (b, fx, fy) => { const g = b.def.grip || 1; b.kx += fx / g; b.ky += fy / g; };
+  function spark(x, y, n, color, h = 20) {
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 320;
+      sparks.push({ x, y, h, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, vh: 80 + Math.random() * 200, life: 0.35 + Math.random() * 0.25, color });
+    }
+  }
+  function puff(b, dark, n = 1) {
+    for (let i = 0; i < n; i++) smoke.push({ x: b.x + (Math.random() - 0.5) * 30, y: b.y + (Math.random() - 0.5) * 30, h: 26 + b.z, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20 - 6, r: 8 + Math.random() * 6, life: 1.6 + Math.random(), max: 2.6, dark });
+  }
+  // Piezas que salen volando
+  function spawnDebris(b, kind, n) {
+    const col = b.isPlayer ? b.def.color : COL.rival;
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, sp = 140 + Math.random() * 260;
+      const d = { id: ++debrisSeq, kind, x: b.x + Math.cos(ang) * 14, y: b.y + Math.sin(ang) * 14, h: 20 + b.z, vx: Math.cos(ang) * sp + b.kx * 0.3, vy: Math.sin(ang) * sp + b.ky * 0.3, vh: 220 + Math.random() * 260, a: Math.random() * 6, va: (Math.random() - 0.5) * 18, tilt: Math.random() * 6, vt: (Math.random() - 0.5) * 14, settled: false, gone: false };
+      if (kind === 'panel') Object.assign(d, { w: 22 + Math.random() * 18, l: 14 + Math.random() * 12, color: col });
+      else if (kind === 'wheel') Object.assign(d, { w: 26, l: 10, color: '#0b0e11' });
+      else if (kind === 'weapon') Object.assign(d, { w: 54, l: 8, color: '#c9d1d9' });
+      else Object.assign(d, { w: 8 + Math.random() * 8, l: 6 + Math.random() * 6, color: Math.random() < 0.5 ? '#6b7886' : col });
+      debris.push(d);
+    }
+  }
+
+  // Daños progresivos
+  function checkStages(b) {
+    const f = b.hp / b.maxHp, who = b.isPlayer ? 'Tu robot' : 'El rival';
+    if (b.stage < 1 && f <= 0.7) {
+      b.stage = 1; LOG('DANO', `${who}: blindaje abollado, empieza a salir humo`);
+    }
+    if (b.stage < 2 && f <= 0.45) {
+      b.stage = 2; b.panelLost = true;
+      const side = Math.random() < 0.5 ? 0 : 1;
+      b.motEff[side] = 0.6;
+      spawnDebris(b, 'panel', 1); spawnDebris(b, 'chip', 4);
+      LOG('DANO', `${who}: pierde un panel del blindaje y el motor ${side === 0 ? 'izquierdo' : 'derecho'} queda al 60 %`);
+    }
+    if (b.stage < 3 && f <= 0.2) {
+      b.stage = 3; b.rpmCap = 0.55;
+      b.motEff = b.motEff.map(v => Math.min(v, 0.85));
+      spawnDebris(b, 'chip', 5);
+      LOG('DANO', `${who}: eje del arma doblado (max. 55 % de vueltas) y cables chisporroteando`);
+    }
+    if (b.hp <= 0 && !b.destroyed) destroy(b);
+  }
+  function destroy(b) {
+    b.destroyed = true; b.destroyT = 0; b.rpm = 0; b.stage = 4;
+    spawnDebris(b, 'wheel', 2);
+    spawnDebris(b, 'panel', 3);
+    if (b.def.spinner || b.def.weapon === 'wedge' || b.def.weapon === 'hammer' || b.def.weapon === 'flipper' || accOf(b)) spawnDebris(b, 'weapon', 1);
+    spawnDebris(b, 'chip', 10);
+    spark(b.x, b.y, 40, COL.hazard, 20);
+    for (let i = 0; i < 16; i++) fire.push({ x: b.x + (Math.random() - 0.5) * 34, y: b.y + (Math.random() - 0.5) * 34, h: 10 + Math.random() * 20, r: 6 + Math.random() * 8, life: 0.4 + Math.random() * 0.6 });
+    LOG('DANO', `${b.isPlayer ? 'Tu robot' : 'El rival'} ha quedado DESTROZADO: ruedas y blindaje por la arena`);
+  }
+
+  function damage(tgt, n, attackerIsPlayer, what) {
+    if (tgt.destroyed) return;
+    const amount = Math.max(1, Math.round(n * (attackerIsPlayer ? 1 : (0.5 + 0.15 * diffVal()))));
+    tgt.hp = Math.max(0, tgt.hp - amount);
+    if (amount >= 8) { spawnDebris(tgt, 'chip', 1 + Math.floor(amount / 12)); tgt.dents.push({ x: (Math.random() - 0.5) * 40, y: (Math.random() - 0.5) * 40, a: Math.random() * 3 }); if (tgt.dents.length > 8) tgt.dents.shift(); }
+    LOG('SIM', attackerIsPlayer ? `${what}: ${amount} de dano al rival` : `El rival te golpea (${what}): ${amount} de dano`);
+    checkStages(tgt);
+  }
+
+  function aiCommand(o, p, dt) {
+    if (mode !== 'fight' || o.stun > 0 || o.z > 0 || o.fall > 0 || o.destroyed) return [0, 0];
+    const d = o.def, k = diffK();
+    if (o.revT > 0) { o.revT -= dt; return [-200, -120]; }
+    const lead = diffIdx(S.enemy) === EXTREMO ? 0.35 : 0;
+    const tx = p.x + (Math.cos(p.a) * p.v + p.kx) * lead, ty = p.y + (Math.sin(p.a) * p.v + p.ky) * lead;
+    const dist = Math.hypot(tx - o.x, ty - o.y);
+    const diff = wrap(Math.atan2(ty - o.y, tx - o.x) - o.a);
+    let turn = constrain(diff * d.turn * k, -1, 1);
+    let fwd = Math.cos(diff) > 0.4 ? d.speed * k : 0.12;
+    if ((d.weapon === 'flipper' || d.weapon === 'hammer') && dist < 92 && Math.abs(diff) < 0.4) fwd = 0.05;
+    if (p.destroyed) { fwd = 0; turn = 0; }
+    const ax = o.x + Math.cos(o.a) * 95, ay = o.y + Math.sin(o.a) * 95;
+    if (inPit(ax, ay, 24)) { turn = 1; fwd = -0.3; }
+    if (ax < WALL + 10 || ax > W - WALL - 10 || ay < WALL + 10 || ay > W - WALL - 10) { turn = turn >= 0 ? 1 : -1; fwd = Math.min(fwd, 0.1); }
+    if (Math.abs(o.v) < 25 && fwd > 0.4) { o.stuckT += dt; if (o.stuckT > 0.9) { o.stuckT = 0; o.revT = 0.5; } } else o.stuckT = 0;
+    if (o.inverted) fwd = -fwd;
+    return [constrain((fwd + turn * 0.7) * 255, -255, 255), constrain((fwd - turn * 0.7) * 255, -255, 255)];
+  }
+
+  function driveBot(b, cl, cr, dt) {
+    if (b.fall > 0 || b.stun > 0 || b.destroyed) { cl = 0; cr = 0; }
+    cl *= b.motEff[0]; cr *= b.motEff[1];
+    const acc = 1100 * dt;
+    b.wl += constrain(cl - b.wl, -acc, acc);
+    b.wr += constrain(cr - b.wr, -acc, acc);
+    const grounded = b.z <= 0;
+    let v = (b.wl + b.wr) / 2 / 255 * VMAXPX * (b.isPlayer ? b.def.speed * (fw.turbo ? TURBO_SPEED : 1) : 1);
+    if (b.inverted) v = -v;
+    const om = (b.wl - b.wr) / (2 * 255) * OMAX;
+    b.v = grounded ? v : 0;
+    if (grounded) b.a = wrap(b.a + om * dt);
+    b.x += (Math.cos(b.a) * b.v + b.kx) * dt;
+    b.y += (Math.sin(b.a) * b.v + b.ky) * dt;
+    const damp = Math.exp(-(grounded ? (b.destroyed ? 6 : 4) : 0.8) * dt);
+    b.kx *= damp; b.ky *= damp;
+    if (!grounded) {
+      b.vz -= GRAV * dt; b.z += b.vz * dt;
+      if (b.pendingFlip) b.flipSpin = Math.min(1, b.flipSpin + dt * 2.2);
+      if (b.z <= 0) {
+        b.z = 0; b.vz = 0;
+        if (b.pendingFlip) { b.inverted = !b.inverted; b.pendingFlip = false; LOG('SIM', b.isPlayer ? (b.inverted ? (b.def.servo ? 'Te han volcado: el avance va al reves. Sube el servo del todo (I) para enderezarte' : 'Te han volcado: sin servo no puedes enderezarte, conduce con el avance al reves') : 'Has caido del derecho') : (b.inverted ? 'El rival ha quedado volcado' : 'El rival ha caido del derecho')); }
+        b.flipSpin = 0;
+      }
+    }
+    const lo = WALL + R, hi = W - WALL - R;
+    if (b.x < lo) { b.x = lo; b.kx = Math.abs(b.kx) * 0.4; }
+    if (b.x > hi) { b.x = hi; b.kx = -Math.abs(b.kx) * 0.4; }
+    if (b.y < lo) { b.y = lo; b.ky = Math.abs(b.ky) * 0.4; }
+    if (b.y > hi) { b.y = hi; b.ky = -Math.abs(b.ky) * 0.4; }
+    b.stun = Math.max(0, b.stun - dt);
+    b.cd = Math.max(0, b.cd - dt);
+    b.flipT = Math.max(0, b.flipT - dt);
+    b.phase += b.rpm * 60 * dt;
+    // humo y chispas segun el dano
+    const rates = [0, 1.5, 5, 10, 14];
+    b.smokeAcc += dt * (b.destroyed ? (b.destroyT < 4 ? 18 : 5) : rates[b.stage]);
+    while (b.smokeAcc >= 1) { b.smokeAcc -= 1; puff(b, b.stage >= 3); }
+    if (b.stage === 3 && !b.destroyed && Math.random() < dt * 3) spark(b.x, b.y, 3, COL.info, 24);
+    if (b.destroyed) {
+      b.destroyT += dt;
+      if (b.destroyT < 3 && Math.random() < dt * 30) fire.push({ x: b.x + (Math.random() - 0.5) * 30, y: b.y + (Math.random() - 0.5) * 30, h: 12, r: 5 + Math.random() * 7, life: 0.35 + Math.random() * 0.4 });
+    }
+  }
+
+  function weaponHit(att, tgt, isPlayer) {
+    const d = att.def;
+    if (att.cd > 0 || att.z > 0 || tgt.fall > 0 || att.fall > 0 || att.destroyed || tgt.destroyed) return;
+    if (!isPlayer && mode !== 'fight') return;
+    const c = Math.cos(att.a), s = Math.sin(att.a);
+    const rel = local(att, tgt);
+    if (d.weapon === 'bar' || d.weapon === 'hdisc') {
+      if (att.rpm < 0.15) return;
+      const sx = att.x + c * d.reach, sy = att.y + s * d.reach;
+      const dx = tgt.x - sx, dy = tgt.y - sy, dd = Math.hypot(dx, dy);
+      if (dd >= d.wr + R) return;
+      const nx = dx / (dd || 1), ny = dy / (dd || 1);
+      const r = att.rpm;
+      damage(tgt, 3 + d.dmg * r * r, isPlayer, `${d.weapon === 'bar' ? 'barra' : 'disco horizontal'} al ${Math.round(r * 100)} %`);
+      push(tgt, nx * d.kb * r, ny * d.kb * r);
+      if (d.weapon === 'hdisc') push(tgt, -ny * d.kb * 0.6 * r, nx * d.kb * 0.6 * r);
+      push(att, -c * d.recoil * r, -s * d.recoil * r);
+      spark(sx + nx * d.wr, sy + ny * d.wr, 10 + Math.round(20 * r), isPlayer ? d.color || COL.hazard : COL.rival);
+      att.rpm *= 0.5; att.cd = 0.3;
+    } else if (d.weapon === 'vdisc') {
+      if (att.rpm < 0.15) return;
+      if (!(rel.lx > R - 6 && rel.lx < R + d.reach + 6 && Math.abs(rel.ly) < d.ww / 2 + 22)) return;
+      const r = att.rpm;
+      damage(tgt, 3 + d.dmg * r * r, isPlayer, `${d.ww > 20 ? 'tambor' : 'disco vertical'} al ${Math.round(r * 100)} %`);
+      if (!tgt.destroyed) { tgt.z = 0.5; tgt.vz = d.up * r / Math.sqrt(tgt.def.grip || 1); }
+      push(tgt, c * d.kb * r, s * d.kb * r);
+      if (Math.random() < 0.55 * r) tgt.pendingFlip = !tgt.destroyed;
+      push(att, -c * d.recoil * r, -s * d.recoil * r);
+      spark(att.x + c * (d.reach + 10), att.y + s * (d.reach + 10), 14 + Math.round(18 * r), isPlayer ? d.color || COL.hazard : COL.rival, 10);
+      att.rpm *= 0.45; att.cd = 0.35;
+    } else if (d.weapon === 'wedge') {
+      if (att.v > 90 && rel.lx > 0 && rel.lx < 78 && Math.abs(rel.ly) < 40) {
+        damage(tgt, d.dmg, isPlayer, 'cuna');
+        push(tgt, c * 220 * (att.def.grip || 1), s * 220 * (att.def.grip || 1));
+        att.cd = 0.55;
+        spark((att.x + tgt.x) / 2, (att.y + tgt.y) / 2, 6, isPlayer ? d.color : COL.rival);
+      }
+    } else if (d.weapon === 'flipper' && !isPlayer) {
+      if (inFlipZone(att, tgt)) { flipTarget(att, tgt, false, d.dmg); att.flipT = 0.4; att.cd = 2.0; }
+    } else if (d.weapon === 'hammer' && !isPlayer) {
+      if (att.hammerT === 0 && att.hammerRec >= 1 && rel.lx > 20 && rel.lx < 108 && Math.abs(rel.ly) < 38) { att.hammerT = 0.35; att.cd = 1.7; }
+    }
+  }
+  function inFlipZone(att, tgt) { const rel = local(att, tgt); return rel.lx > 20 && rel.lx < 86 && Math.abs(rel.ly) < 42 && tgt.z <= 0; }
+  function inHammerZone(att, tgt) { const rel = local(att, tgt); return tgt.fall === 0 && rel.lx > 20 && rel.lx < 112 && Math.abs(rel.ly) < 40; }
+  function flipTarget(att, tgt, isPlayer, dmg) {
+    const c = Math.cos(att.a), s = Math.sin(att.a);
+    damage(tgt, dmg, isPlayer, 'volteo');
+    if (tgt.destroyed) return;
+    tgt.z = 0.5; tgt.vz = 470 / Math.sqrt(tgt.def.grip || 1);
+    push(tgt, c * 170, s * 170);
+    tgt.pendingFlip = Math.random() < 0.75;
+    spark(tgt.x, tgt.y, 8, isPlayer ? att.def.color : COL.rival, 6);
+  }
+  function hammerStrike(att, tgt, isPlayer, dmg) {
+    const hx = att.x + Math.cos(att.a) * 64, hy = att.y + Math.sin(att.a) * 64;
+    if (inHammerZone(att, tgt) && !tgt.destroyed) {
+      damage(tgt, dmg, isPlayer, 'martillo');
+      tgt.stun = isPlayer ? 0.8 : 0.5;
+      spark(hx, hy, 16, isPlayer ? att.def.color : COL.rival, 30);
+    } else spark(hx, hy, 5, COL.muted, 4);
+  }
+  function hammerUpdate(o, p, dt) {
+    if (o.def.weapon !== 'hammer' || o.destroyed) return;
+    if (o.hammerT > 0) {
+      o.hammerT = Math.max(0, o.hammerT - dt);
+      if (o.hammerT === 0) { o.hammerRec = 0; hammerStrike(o, p, false, o.def.dmg); }
+    } else if (o.hammerRec < 1) o.hammerRec = Math.min(1, o.hammerRec + dt * 1.1);
+  }
+
+  function endRound(text, who) {
+    if (game.over) return;
+    game.over = { text, who };
+    LOG('SIM', `Fin de la ronda: ${text}`);
+  }
+
+  function physics(dt) {
+    const g = game, p = g.p, o = g.o;
+    const sv = (fw.turbo ? 300 : 600) * dt;
+    if (fw.turbo && !p.destroyed && Math.abs(p.v) > 40) { g.turboFx += dt * 40; while (g.turboFx >= 1) { g.turboFx -= 1; sparks.push({ x: p.x - Math.cos(p.a) * 34 + (Math.random() - 0.5) * 20, y: p.y - Math.sin(p.a) * 34 + (Math.random() - 0.5) * 20, h: 6, vx: -Math.cos(p.a) * (120 + Math.random() * 80), vy: -Math.sin(p.a) * (120 + Math.random() * 80), vh: 20, life: 0.25, color: COL.info }); } }
+    g.servoReal += constrain(fw.servo - g.servoReal, -sv, sv);
+    g.servoHist.push([millis(), g.servoReal]);
+    while (g.servoHist.length && millis() - g.servoHist[0][0] > 300) g.servoHist.shift();
+    const target = p.def.spinner && !p.destroyed ? Math.min(p.rpmCap, (fw.escUs - CFG.ESC_MIN) / (CFG.ESC_MAX - CFG.ESC_MIN)) : 0;
+    p.rpm += (target - p.rpm) * Math.min(1, dt * (target > p.rpm ? p.def.spinUp : 0.7));
+    if (p.rpm < 0.002) p.rpm = 0;
+    const oTarget = o.def.spinner && mode === 'fight' && !g.over && o.fall === 0 && !o.destroyed ? o.rpmCap : 0;
+    o.rpm += (oTarget - o.rpm) * Math.min(1, dt * (oTarget > o.rpm ? (o.def.spinUp || 1) * (0.7 + 0.15 * diffIdx(S.enemy)) : 0.7));
+
+    if (g.over || !fw.booted) { driveBot(p, 0, 0, dt); driveBot(o, 0, 0, dt); }
+    else {
+      if (mode === 'fight') {
+        g.t -= dt;
+        if (g.t <= 0) { g.t = 0; const pp = p.hp / p.maxHp, op = o.hp / o.maxHp; endRound(pp === op ? 'Empate a los puntos' : pp > op ? 'Ganas a los puntos' : 'Pierdes a los puntos', pp >= op ? 'p' : 'o'); }
+      }
+      driveBot(p, fw.mIzq, fw.mDer, dt);
+      const [al, ar] = aiCommand(o, p, dt);
+      driveBot(o, al, ar, dt);
+      hammerUpdate(o, p, dt);
+
+      if (p.inverted && p.z <= 0 && !p.destroyed && p.def.servo) {
+        if (g.servoReal > 150) { p.rightT += dt; if (p.rightT > 0.3) { p.inverted = false; p.rightT = 0; p.z = 0.5; p.vz = 160; LOG('SIM', 'Robot enderezado con el servo'); } }
+        else p.rightT = 0;
+      }
+      if (o.inverted && o.z <= 0 && !o.destroyed) { o.invT += dt; if (o.invT > 1.6) { o.inverted = false; o.invT = 0; o.z = 0.5; o.vz = 160; } }
+
+      if (!p.fall && !o.fall && p.z < 24 && o.z < 24) {
+        const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy), min = 2 * R;
+        if (d < min && d > 0.01) {
+          const mp = p.def.weight * p.def.grip * (p.destroyed ? 0.3 : 1), mo = o.def.weight * o.def.grip * (o.destroyed ? 0.3 : 1);
+          const ov = min - d, nx = dx / d, ny = dy / d, fp = mo / (mp + mo), fo = mp / (mp + mo);
+          p.x -= nx * ov * fp; p.y -= ny * ov * fp; o.x += nx * ov * fo; o.y += ny * ov * fo;
+        }
+        weaponHit(p, o, true);
+        weaponHit(o, p, false);
+        // Servo extra del jugador
+        g.liftCd = Math.max(0, g.liftCd - dt);
+        const acc = p.def.servo;
+        if (!p.inverted && !p.destroyed && !o.destroyed) {
+          const angs = g.servoHist.map(h => h[1]);
+          const rise = g.servoReal - Math.min(...angs), drop = Math.max(...angs) - g.servoReal;
+          if (acc === 'lift' && g.liftCd <= 0 && rise >= 60) {
+            const rel = local(p, o);
+            if (rel.lx > 20 && rel.lx < 95 && Math.abs(rel.ly) < 46) {
+              o.stun = 1.1; g.liftCd = 1; o.z = 0.5; o.vz = 220 / Math.sqrt(o.def.grip);
+              push(o, Math.cos(p.a) * 260, Math.sin(p.a) * 260);
+              if (Math.random() < 0.3) o.pendingFlip = true;
+              spark(o.x, o.y, 8, COL.info);
+              LOG('SIM', 'Servo: rival levantado, se queda sin traccion 1 s');
+            }
+          }
+          if (acc === 'flipper' && g.liftCd <= 0 && rise >= 60) {
+            g.liftCd = 1.2;
+            if (inFlipZone(p, o)) flipTarget(p, o, true, WEAPONS.flipper.dmg); else LOG('SIM', 'Pala disparada sin rival delante');
+          }
+          if (acc === 'hammer' && g.liftCd <= 0 && drop >= 60 && g.servoReal < 105) {
+            g.liftCd = 0.6;
+            hammerStrike(p, o, true, WEAPONS.hammer.dmg);
+          }
+        }
+      }
+
+      for (const b of [p, o]) {
+        if (!b.fall && b.z <= 0 && inPit(b.x, b.y)) { b.fall = 0.001; LOG('SIM', b.isPlayer ? 'Tu robot ha caido al foso' : 'El rival ha caido al foso'); }
+        if (b.fall > 0) {
+          b.fall += dt;
+          if (b.fall > 0.7) {
+            if (!b.isPlayer && mode === 'free') { Object.assign(o, newBot(o.def, 600, 250, Math.PI, false)); LOG('SIM', 'Diana repuesta'); }
+            else endRound(b.isPlayer ? 'Has caído al foso' : 'K.O.: rival al foso', b.isPlayer ? 'o' : 'p');
+          }
+        }
+      }
+      if (o.destroyed) {
+        if (mode === 'free') { g.respawnT += dt; if (g.respawnT > 2.5) { g.respawnT = 0; Object.assign(o, newBot(o.def, 600, 250, Math.PI, false)); LOG('SIM', 'Diana repuesta'); } }
+        else endRound('K.O.: rival destrozado', 'p');
+      }
+      if (p.destroyed) endRound('Te han destrozado', 'o');
+    }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.h = Math.max(0, s.h + s.vh * dt); s.vh -= 900 * dt; s.vx *= 0.92; s.vy *= 0.92;
+      if (s.life <= 0) sparks.splice(i, 1);
+    }
+    for (let i = smoke.length - 1; i >= 0; i--) {
+      const s = smoke[i];
+      s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.h += 38 * dt; s.r += 12 * dt;
+      if (s.life <= 0) smoke.splice(i, 1);
+    }
+    if (smoke.length > 260) smoke.splice(0, smoke.length - 260);
+    for (let i = fire.length - 1; i >= 0; i--) { const f = fire[i]; f.life -= dt; f.h += 50 * dt; if (f.life <= 0) fire.splice(i, 1); }
+    for (const d of debris) {
+      if (d.gone || d.settled) continue;
+      d.vh -= GRAV * dt; d.h += d.vh * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.a += d.va * dt; d.tilt += d.vt * dt;
+      if (d.h <= 0) {
+        d.h = 0;
+        if (Math.abs(d.vh) > 120) { d.vh = -d.vh * 0.35; d.vx *= 0.6; d.vy *= 0.6; d.va *= 0.6; d.vt *= 0.5; }
+        else { d.vh = 0; d.vx *= Math.exp(-6 * dt); d.vy *= Math.exp(-6 * dt); d.va *= Math.exp(-6 * dt); d.vt = 0; d.tilt = 0; if (Math.hypot(d.vx, d.vy) < 4) d.settled = true; }
+      }
+      const lo = WALL + 6, hi = W - WALL - 6;
+      if (d.x < lo) { d.x = lo; d.vx = Math.abs(d.vx) * 0.4; }
+      if (d.x > hi) { d.x = hi; d.vx = -Math.abs(d.vx) * 0.4; }
+      if (d.y < lo) { d.y = lo; d.vy = Math.abs(d.vy) * 0.4; }
+      if (d.y > hi) { d.y = hi; d.vy = -Math.abs(d.vy) * 0.4; }
+      if (d.h <= 0 && inPit(d.x, d.y)) d.gone = true;
+    }
+    // las piezas sueltas se apartan si un robot pasa por encima
+    for (const d of debris) {
+      if (d.gone) continue;
+      for (const b of [p, o]) {
+        if (b.destroyed || b.z > 10) continue;
+        const dx = d.x - b.x, dy = d.y - b.y, dd = Math.hypot(dx, dy);
+        if (dd < R + 6 && dd > 0.1) { const k = (R + 6 - dd); d.x += dx / dd * k; d.y += dy / dd * k; d.vx += dx / dd * Math.abs(b.v) * 0.6; d.vy += dy / dd * Math.abs(b.v) * 0.6; d.settled = false; }
+      }
+    }
+  }
+
+  // ===================== Suelo =====================
+  let floor = null;
+  function buildFloor() {
+    floor = document.createElement('canvas');
+    floor.width = W; floor.height = W;
+    const f = floor.getContext('2d');
+    f.fillStyle = '#2a333d'; f.fillRect(0, 0, W, W);
+    f.fillStyle = 'rgba(255,255,255,0.035)';
+    for (let y = 0; y < W; y += 22) for (let x = (y / 22) % 2 ? 11 : 0; x < W; x += 22) { f.save(); f.translate(x, y); f.rotate(Math.PI / 4); f.fillRect(-6, -1.5, 12, 3); f.restore(); }
+    f.strokeStyle = 'rgba(0,0,0,0.35)'; f.lineWidth = 2;
+    for (let i = 200; i < W; i += 200) { f.beginPath(); f.moveTo(i, 0); f.lineTo(i, W); f.moveTo(0, i); f.lineTo(W, i); f.stroke(); }
+    f.save();
+    f.beginPath(); f.rect(0, 0, W, W); f.rect(WALL, WALL, W - 2 * WALL, W - 2 * WALL); f.clip('evenodd');
+    f.fillStyle = '#151a1f'; f.fillRect(0, 0, W, W);
+    f.strokeStyle = COL.hazard; f.lineWidth = 9;
+    for (let i = -W; i < 2 * W; i += 26) { f.beginPath(); f.moveTo(i, 0); f.lineTo(i + W, W); f.stroke(); }
+    f.restore();
+    f.fillStyle = '#05070a'; f.fillRect(PIT.x, PIT.y, PIT.w, PIT.h);
+    f.strokeStyle = COL.hazard; f.lineWidth = 3; f.setLineDash([10, 8]);
+    f.strokeRect(PIT.x + 2, PIT.y + 2, PIT.w - 4, PIT.h - 4); f.setLineDash([]);
+    f.fillStyle = COL.hazard; f.font = '600 18px "Barlow Condensed", sans-serif'; f.textAlign = 'center';
+    f.fillText('FOSO', PIT.x + PIT.w / 2, PIT.y + PIT.h / 2 + 6);
+    if (three) { three.ftex.image = floor; three.ftex.needsUpdate = true; }
+  }
+  if (document.fonts) document.fonts.ready.then(() => buildFloor());
+
+  // ===================== Ángulos de los accesorios =====================
+  const servoUp = () => Math.max(0, (game.servoReal - 90) / 90);
+  function flipAngle(b) { return b.isPlayer ? 1.1 * servoUp() : (b.flipT > 0 ? 1.1 * (b.flipT / 0.4) : 0); }
+  function hammerAngle(b) {
+    if (b.isPlayer) return -0.12 + 2.22 * servoUp();
+    return b.hammerT > 0 ? -0.12 + 2.22 * (b.hammerT / 0.35) : -0.12 + 2.22 * b.hammerRec;
+  }
+  function shade(hex, k) {
+    const n = parseInt(hex.slice(1), 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    const f = v => Math.round(constrain(v * k, 0, 255));
+    return `rgb(${f(r)},${f(g)},${f(b)})`;
+  }
+
+  // ===================== Dibujo 2D =====================
+  const c2d = $('c2d'), ctx = c2d.getContext('2d');
+  let scale2 = 1;
+  function resize2D() {
+    const r = c2d.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1;
+    if (!r.width) return;
+    c2d.width = Math.round(r.width * dpr); c2d.height = Math.round(r.width * dpr); scale2 = c2d.width / W;
+  }
+  function drawBot2D(b) {
+    const d = b.def, isPlayer = b.isPlayer, acc = accOf(b);
+    const s = (b.fall > 0 ? Math.max(0.05, 1 - b.fall / 0.7) : 1) * (1 + b.z / 260);
+    const accent = isPlayer ? d.color : COL.rival;
+    if (b.z > 0) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(b.x, b.y, 34, 30, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.save(); ctx.translate(b.x, b.y - b.z * 0.35); ctx.rotate(b.a); ctx.scale(s, s);
+    if (!b.destroyed) {
+      ctx.fillStyle = '#0b0e11';
+      ctx.fillRect(-24, -38, 34, 10); ctx.fillRect(-24, 28, 34, 10);
+    }
+    const baseCol = isPlayer ? '#3b4652' : '#4a2a2d';
+    ctx.fillStyle = b.destroyed ? '#1c1f22' : baseCol;
+    ctx.strokeStyle = b.destroyed ? '#3a3f44' : accent; ctx.lineWidth = 2;
+    if (b.inverted) ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    if (d.weapon === 'wedge') { ctx.moveTo(-30, -30); ctx.lineTo(10, -30); ctx.lineTo(36, -20); ctx.lineTo(36, 20); ctx.lineTo(10, 30); ctx.lineTo(-30, 30); ctx.closePath(); }
+    else ctx.roundRect(-30, -29, 58, 58, 7);
+    ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    // placa superior (se pierde con el dano)
+    if (!b.destroyed) {
+      ctx.fillStyle = shade(isPlayer ? d.color : '#e5484d', 0.55);
+      if (b.panelLost) ctx.fillRect(-22, -22, 22, 44); else ctx.fillRect(-22, -22, 44, 44);
+      if (b.panelLost) { ctx.strokeStyle = '#6b7886'; ctx.lineWidth = 1; ctx.strokeRect(0, -22, 22, 44); ctx.fillStyle = '#c94'; ctx.fillRect(6, -6, 10, 3); ctx.fillStyle = '#4a8'; ctx.fillRect(6, 0, 12, 3); }
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 2;
+      for (const dn of b.dents) { ctx.beginPath(); ctx.moveTo(dn.x - Math.cos(dn.a) * 6, dn.y - Math.sin(dn.a) * 6); ctx.lineTo(dn.x + Math.cos(dn.a) * 6, dn.y + Math.sin(dn.a) * 6); ctx.stroke(); }
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(-4, 2, 18, 0, Math.PI * 2); ctx.fill();
+    }
+    if (!b.destroyed) {
+      if (d.weapon === 'wedge') {
+        ctx.strokeStyle = shade(isPlayer ? d.color : '#e5484d', 0.8); ctx.lineWidth = 1;
+        for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(12 + i * 6, -26 + i * 2.5); ctx.lineTo(12 + i * 6, 26 - i * 2.5); ctx.stroke(); }
+      }
+      if (acc === 'flipper') {
+        const fa = flipAngle(b);
+        ctx.fillStyle = fa > 0.3 ? accent : shade(isPlayer ? d.color : '#e5484d', 0.45);
+        ctx.fillRect(4, -26, 40 * Math.cos(fa) + 2, 52);
+      }
+      if (acc === 'hammer') {
+        const reach = Math.max(0, Math.cos(hammerAngle(b))) * 64;
+        ctx.fillStyle = '#c9d1d9'; ctx.fillRect(-8, -3, reach + 8, 6);
+        ctx.fillStyle = accent; ctx.fillRect(-8 + reach, -11, 12, 22);
+      }
+      if (acc === 'lift') {
+        const L = 12 + 26 * (game.servoReal / 180);
+        ctx.fillStyle = game.servoReal > 120 ? COL.info : '#6b7886'; ctx.fillRect(-4, -7, L, 14);
+        ctx.fillStyle = '#0b0e11'; ctx.beginPath(); ctx.arc(-4, 0, 6, 0, Math.PI * 2); ctx.fill();
+      }
+      if (acc === 'srim') {
+        const L = 8 + 22 * (game.servoReal / 180);
+        ctx.fillStyle = game.servoReal > 150 ? COL.info : '#6b7886'; ctx.fillRect(-14 - L, -5, L, 10);
+      }
+      const wob = b.stage >= 3 ? Math.sin(b.phase * 3) * 3 : 0;
+      if (d.weapon === 'bar' || d.weapon === 'hdisc') {
+        ctx.save(); ctx.translate(d.reach, wob);
+        if (b.rpm > 0.02) { ctx.fillStyle = isPlayer ? `rgba(242,183,5,${0.12 + 0.3 * b.rpm})` : `rgba(229,72,77,${0.12 + 0.3 * b.rpm})`; ctx.beginPath(); ctx.arc(0, 0, d.wr, 0, Math.PI * 2); ctx.fill(); }
+        ctx.rotate(b.phase);
+        if (d.weapon === 'bar') { ctx.fillStyle = '#c9d1d9'; ctx.fillRect(-d.wr, -4, d.wr * 2, 8); }
+        else { ctx.strokeStyle = '#c9d1d9'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, d.wr - 2, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = accent; ctx.fillRect(d.wr - 12, -5, 12, 10); ctx.fillRect(-d.wr, -5, 12, 10); }
+        ctx.fillStyle = '#0b0e11'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      if (d.weapon === 'vdisc') {
+        const len = d.rad * 2;
+        ctx.fillStyle = '#9aa6b2'; ctx.fillRect(d.reach - d.rad, -d.ww / 2 - 6, len, 4); ctx.fillRect(d.reach - d.rad, d.ww / 2 + 2, len, 4);
+        ctx.fillStyle = '#c9d1d9'; ctx.fillRect(d.reach - d.rad, -d.ww / 2 + wob, len, d.ww);
+        ctx.fillStyle = accent;
+        const off = (b.phase * 14) % 10;
+        for (let x = -d.rad + off; x < d.rad; x += 10) ctx.fillRect(d.reach + x, -d.ww / 2 + wob, 3, d.ww);
+      }
+    }
+    if (b.inverted && !b.destroyed) { ctx.rotate(-b.a); ctx.fillStyle = COL.ink; ctx.font = '700 15px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VOLCADO', 0, -44); }
+    if (b.stun > 0 && !b.destroyed) {
+      ctx.rotate(millis() / 150); ctx.strokeStyle = COL.info; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, 46, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+  function drawDebris2D() {
+    for (const d of debris) {
+      if (d.gone) continue;
+      if (d.h > 1) { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(d.x, d.y, d.w / 2, d.l / 2, d.a, 0, Math.PI * 2); ctx.fill(); }
+      ctx.save(); ctx.translate(d.x, d.y - d.h * 0.35); ctx.rotate(d.a);
+      ctx.fillStyle = d.color;
+      if (d.kind === 'wheel') { ctx.fillRect(-d.w / 2, -d.l / 2, d.w, d.l); ctx.fillStyle = '#3a4048'; ctx.fillRect(-3, -d.l / 2, 6, d.l); }
+      else ctx.fillRect(-d.w / 2, -d.l / 2, d.w, d.l);
+      ctx.restore();
+    }
+  }
+  function draw2D() {
+    if (!floor) buildFloor();
+    ctx.setTransform(scale2, 0, 0, scale2, 0, 0);
+    ctx.drawImage(floor, 0, 0);
+    drawDebris2D();
+    const p = game.p, o = game.o;
+    if (p.z > o.z) { drawBot2D(o); drawBot2D(p); } else { drawBot2D(p); drawBot2D(o); }
+    for (const f of fire) { ctx.fillStyle = `rgba(255,${120 + Math.round(80 * f.life)},40,${Math.min(0.85, f.life * 1.6)})`; ctx.beginPath(); ctx.arc(f.x, f.y - f.h * 0.35, f.r, 0, Math.PI * 2); ctx.fill(); }
+    for (const s of smoke) { const a = Math.min(0.4, s.life / s.max * 0.5); ctx.fillStyle = s.dark ? `rgba(30,32,35,${a})` : `rgba(150,158,166,${a * 0.8})`; ctx.beginPath(); ctx.arc(s.x, s.y - s.h * 0.35, s.r, 0, Math.PI * 2); ctx.fill(); }
+    for (const s of sparks) {
+      ctx.strokeStyle = s.color; ctx.globalAlpha = Math.min(1, s.life * 2.5); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.03, s.y - s.vy * 0.03); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ===================== Dibujo 3D =====================
+  const c3d = $('c3d');
+  let three = null;
+  const hexNum = h => parseInt(h.slice(1), 16);
+  function mat(c, o = {}) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.55, metalness: 0.45 }, o)); }
+  function box(w, h, d, m) { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.castShadow = true; me.receiveShadow = true; return me; }
+  function cyl(r, h, m, seg = 24) { const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), m); me.castShadow = true; return me; }
+
+  function buildBot3D(b) {
+    const def = b.def, isPlayer = b.isPlayer, acc = accOf(b);
+    const g = new THREE.Group(); g.rotation.order = 'YXZ';
+    const accent = isPlayer ? hexNum(def.color) : 0xe5484d;
+    const mBase = mat(isPlayer ? 0x3b4652 : 0x4a2a2d), mAcc = mat(accent, { metalness: 0.2, roughness: 0.5 }), mDark = mat(0x0b0e11, { metalness: 0.1, roughness: 0.9 }), mSteel = mat(0xc9d1d9, { metalness: 0.9, roughness: 0.3 });
+    const parts = { g, mBase, wheels: [], top: [], weapon: [], spin: null, spinAxis: 'y', arm: null, armMode: acc, flip: null, hammer: null, dark: false };
+    for (const sd of [-1, 1]) { const w = cyl(13, 10, mDark, 20); w.rotation.x = Math.PI / 2; w.position.set(-8, 13, sd * 33); g.add(w); parts.wheels.push(w); }
+    if (def.weapon === 'wedge') {
+      const bb = box(44, 20, 58, mBase); bb.position.set(-8, 14, 0); g.add(bb);
+      const plate = box(50, 3, 60, mAcc); plate.position.set(24, 11, 0); plate.rotation.z = -0.42; g.add(plate); parts.weapon.push(plate);
+      const t1 = box(22, 2, 48, mAcc); t1.position.set(-19, 25, 0); g.add(t1); parts.top.push(t1);
+      const t2 = box(20, 2, 48, mAcc); t2.position.set(2, 25, 0); g.add(t2); parts.top.push(t2);
+    } else {
+      const bb = box(58, 20, 58, mBase); bb.position.set(0, 14, 0); g.add(bb);
+      const t1 = box(24, 2, 48, mAcc); t1.position.set(-12, 25, 0); g.add(t1); parts.top.push(t1);
+      const t2 = box(24, 2, 48, mAcc); t2.position.set(12, 25, 0); g.add(t2); parts.top.push(t2);
+    }
+    if (def.weapon === 'bar' || def.weapon === 'hdisc') {
+      const sp = new THREE.Group(); sp.position.set(def.reach, def.weapon === 'bar' ? 30 : 18, 0);
+      if (def.weapon === 'bar') { sp.add(box(def.wr * 2, 5, 9, mSteel)); sp.add(cyl(6, 8, mDark, 12)); const post = cyl(4, 12, mDark, 10); post.position.set(def.reach, 22, 0); g.add(post); }
+      else { sp.add(cyl(def.wr, 4, mSteel, 32)); for (const sgn of [1, -1]) { const t = box(12, 6, 10, mAcc); t.position.set(sgn * (def.wr - 5), 0, 0); sp.add(t); } }
+      g.add(sp); parts.spin = sp; parts.spinAxis = 'y'; parts.weapon.push(sp);
+    }
+    if (def.weapon === 'vdisc') {
+      const sp = new THREE.Group(); sp.position.set(def.reach, def.rad + 4, 0);
+      const disc = cyl(def.rad, def.ww, mSteel, 28); disc.rotation.x = Math.PI / 2; sp.add(disc);
+      for (const a of [0, Math.PI]) { const t = box(7, 7, def.ww + 2, mAcc); t.position.set(Math.cos(a) * def.rad, Math.sin(a) * def.rad, 0); sp.add(t); }
+      g.add(sp); parts.spin = sp; parts.spinAxis = 'z'; parts.weapon.push(sp);
+      for (const sd of [-1, 1]) { const arm = box(34, 6, 4, mBase); arm.position.set(def.reach - 14, def.rad + 4, sd * (def.ww / 2 + 4)); g.add(arm); }
+    }
+    if (acc === 'flipper') {
+      const pv = new THREE.Group(); pv.position.set(4, 27, 0);
+      const plate = box(46, 3, 54, mAcc); plate.position.set(23, 0, 0); pv.add(plate);
+      g.add(pv); parts.flip = pv; parts.weapon.push(pv);
+    }
+    if (acc === 'hammer') {
+      const pv = new THREE.Group(); pv.position.set(-8, 32, 0);
+      const arm = box(64, 5, 6, mSteel); arm.position.set(32, 0, 0); pv.add(arm);
+      const head = box(12, 18, 24, mAcc); head.position.set(64, -4, 0); pv.add(head);
+      g.add(pv); parts.hammer = pv; parts.weapon.push(pv);
+    }
+    if (acc === 'lift' || acc === 'srim') {
+      const pv = new THREE.Group();
+      if (acc === 'lift') { pv.position.set(-2, 28, 0); const a = box(36, 4, 12, mat(0x6b7886)); a.position.set(18, 0, 0); pv.add(a); }
+      else { pv.position.set(-22, 28, 0); const a = box(30, 4, 10, mat(0x6b7886)); a.position.set(-15, 0, 0); pv.add(a); }
+      g.add(pv); parts.arm = pv; parts.weapon.push(pv);
+    }
+    return parts;
+  }
+  function stripeTexture() {
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 32;
+    const f = cv.getContext('2d'); f.fillStyle = '#151a1f'; f.fillRect(0, 0, 128, 32);
+    f.strokeStyle = '#f2b705'; f.lineWidth = 9;
+    for (let i = -32; i < 160; i += 26) { f.beginPath(); f.moveTo(i, 0); f.lineTo(i + 32, 32); f.stroke(); }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; return t;
+  }
+  function makePoints(color, size, opacity, max, additive) {
+    const geo = new THREE.BufferGeometry(); const pos = new Float32Array(max * 3);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.PointsMaterial({ color, size, transparent: true, opacity, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
+    const pts = new THREE.Points(geo, m); pts.frustumCulled = false;
+    return { pts, geo, pos, max };
+  }
+  function init3D() {
+    if (three) return true;
+    if (!window.THREE) return false;
+    try {
+      const renderer = new THREE.WebGLRenderer({ canvas: c3d, antialias: true });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0d1115);
+      scene.fog = new THREE.Fog(0x0d1115, 1100, 2200);
+      const cam = new THREE.PerspectiveCamera(55, 1, 1, 4000);
+      scene.add(new THREE.HemisphereLight(0xdfe8f0, 0x1a1f24, 0.75));
+      const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+      sun.position.set(-260, 620, 320); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+      Object.assign(sun.shadow.camera, { left: -460, right: 460, top: 460, bottom: -460, near: 10, far: 1600 });
+      scene.add(sun);
+      if (!floor) buildFloor();
+      const ftex = new THREE.CanvasTexture(floor); ftex.anisotropy = 4;
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, W), new THREE.MeshStandardMaterial({ map: ftex, roughness: 0.85, metalness: 0.3 }));
+      fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl);
+      const pit = new THREE.Mesh(new THREE.BoxGeometry(PIT.w - 4, 80, PIT.h - 4), mat(0x020304, { roughness: 1, metalness: 0 }));
+      pit.position.set(PIT.x + PIT.w / 2 - 400, -39.5, PIT.y + PIT.h / 2 - 400); scene.add(pit);
+      const st = stripeTexture(); st.repeat.set(12, 1);
+      const wm = new THREE.MeshStandardMaterial({ map: st, roughness: 0.7, metalness: 0.2 });
+      const wh = 36;
+      for (const [w, d, x, z] of [[W, WALL, 0, -400 + WALL / 2], [W, WALL, 0, 400 - WALL / 2], [WALL, W, -400 + WALL / 2, 0], [WALL, W, 400 - WALL / 2, 0]]) { const m = box(w, wh, d, wm); m.position.set(x, wh / 2, z); scene.add(m); }
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(W, 240, W), new THREE.MeshBasicMaterial({ color: 0x9fc3e6, transparent: true, opacity: 0.05, side: THREE.BackSide, depthWrite: false }));
+      glass.position.y = 120; scene.add(glass);
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W, 240, W)), new THREE.LineBasicMaterial({ color: 0x3a4652 }));
+      edges.position.y = 120; scene.add(edges);
+      const pSpark = makePoints(0xffc94a, 5, 1, 400, true);
+      const pSmoke = makePoints(0x7a8189, 34, 0.32, 300, false);
+      const pSmokeD = makePoints(0x1e2023, 38, 0.45, 300, false);
+      const pFire = makePoints(0xff7a1a, 22, 0.85, 200, true);
+      for (const P of [pSpark, pSmoke, pSmokeD, pFire]) scene.add(P.pts);
+      three = { renderer, scene, cam, ftex, pSpark, pSmoke, pSmokeD, pFire, pBot: null, oBot: null, debrisMesh: new Map(), dmats: {}, camPos: new THREE.Vector3(0, 500, 600), look: new THREE.Vector3() };
+      rebuildBots3D();
+      resize3D();
+      return true;
+    } catch (e) { three = null; return false; }
+  }
+  function rebuildBots3D() {
+    if (!three) return;
+    if (three.pBot) three.scene.remove(three.pBot.g);
+    if (three.oBot) three.scene.remove(three.oBot.g);
+    three.pBot = buildBot3D(game.p); three.oBot = buildBot3D(game.o);
+    three.scene.add(three.pBot.g); three.scene.add(three.oBot.g);
+  }
+  function clearDebris3D() {
+    if (!three) return;
+    for (const m of three.debrisMesh.values()) three.scene.remove(m);
+    three.debrisMesh.clear();
+  }
+  function resize3D() {
+    if (!three) return;
+    const r = c3d.getBoundingClientRect(); if (!r.width) return;
+    three.renderer.setSize(r.width, r.height, false);
+    three.cam.aspect = r.width / r.height; three.cam.updateProjectionMatrix();
+  }
+  function syncBot3D(b, parts) {
+    const g = parts.g;
+    // un rival repuesto (practica libre) necesita piezas nuevas
+    if (parts.dark && !b.destroyed) { rebuildBots3D(); return; }
+    const s = b.fall > 0 ? Math.max(0.05, 1 - b.fall / 0.7) : 1;
+    const drop = b.fall > 0 ? b.fall * 90 : 0;
+    const extra = b.pendingFlip ? b.flipSpin * Math.PI : 0;
+    g.position.set(b.x - 400, b.z - drop + (b.inverted && !b.pendingFlip ? 30 : 0) + (b.pendingFlip ? 15 : 0) - (b.destroyed ? 10 : 0), b.y - 400);
+    g.rotation.y = -b.a; g.rotation.x = (b.inverted ? Math.PI : 0) + extra; g.scale.setScalar(s);
+    if (b.destroyed && !parts.dark) {
+      parts.dark = true;
+      parts.mBase.color.setHex(0x1c1f22);
+      for (const w of parts.wheels) w.visible = false;
+      for (const w of parts.weapon) w.visible = false;
+      for (const t of parts.top) t.visible = false;
+      g.rotation.z = 0.12;
+    }
+    if (b.panelLost && parts.top[1]) parts.top[1].visible = false;
+    const wob = b.stage >= 3 ? Math.sin(b.phase * 3) * 2.5 : 0;
+    if (parts.spin) { parts.spin.rotation[parts.spinAxis] = parts.spinAxis === 'z' ? b.phase : -b.phase; parts.spin.position.z = wob; }
+    if (parts.arm) parts.arm.rotation.z = parts.armMode === 'lift' ? (game.servoReal / 180) * 1.0 : -(game.servoReal / 180) * 1.6;
+    if (parts.flip) parts.flip.rotation.z = flipAngle(b);
+    if (parts.hammer) parts.hammer.rotation.z = hammerAngle(b);
+  }
+  function fillPoints(P, list, fn) {
+    const n = Math.min(P.max, list.length);
+    for (let i = 0; i < n; i++) fn(list[i], P.pos, i * 3);
+    P.geo.attributes.position.needsUpdate = true; P.geo.setDrawRange(0, n);
+  }
+  function syncDebris3D() {
+    const T = three;
+    for (const d of debris) {
+      let m = T.debrisMesh.get(d.id);
+      if (d.gone) { if (m) { T.scene.remove(m); T.debrisMesh.delete(d.id); } continue; }
+      if (!m) {
+        if (!T.dmats[d.color]) T.dmats[d.color] = mat(d.kind === 'wheel' ? 0x0b0e11 : (d.color.startsWith('#') ? hexNum(d.color) : 0x888888), { roughness: 0.6 });
+        m = d.kind === 'wheel' ? cyl(13, 10, T.dmats[d.color], 16) : box(d.w, 3, d.l, T.dmats[d.color]);
+        if (d.kind === 'weapon') m = box(d.w, 5, d.l, T.dmats[d.color]);
+        T.scene.add(m); T.debrisMesh.set(d.id, m);
+      }
+      m.position.set(d.x - 400, d.h + (d.kind === 'wheel' ? 5 : 1.5), d.y - 400);
+      m.rotation.set(d.kind === 'wheel' ? Math.PI / 2 + d.tilt : d.tilt, -d.a, 0);
+    }
+  }
+  function draw3D(dt) {
+    const T = three, p = game.p;
+    syncBot3D(p, T.pBot); syncBot3D(game.o, T.oBot);
+    syncDebris3D();
+    const px = p.x - 400, pz = p.y - 400, dx = Math.cos(p.a), dz = Math.sin(p.a);
+    let pos, look;
+    if (S.cam === 'chase') { pos = new THREE.Vector3(px - dx * 190, 130 + p.z * 0.5, pz - dz * 190); look = new THREE.Vector3(px + dx * 70, 10 + p.z * 0.5, pz + dz * 70); }
+    else if (S.cam === 'driver') { pos = new THREE.Vector3(0, 470, 700); look = new THREE.Vector3(0, 0, 40); }
+    else { pos = new THREE.Vector3(0, 880, 1); look = new THREE.Vector3(0, 0, 0); }
+    const k = S.cam === 'chase' ? Math.min(1, dt * 5) : 1;
+    T.camPos.lerp(pos, k); T.look.lerp(look, k);
+    T.cam.position.copy(T.camPos); T.cam.lookAt(T.look);
+    fillPoints(T.pSpark, sparks, (s, a, i) => { a[i] = s.x - 400; a[i + 1] = s.h + 4; a[i + 2] = s.y - 400; });
+    const light = smoke.filter(s => !s.dark), dark = smoke.filter(s => s.dark);
+    fillPoints(T.pSmoke, light, (s, a, i) => { a[i] = s.x - 400; a[i + 1] = s.h; a[i + 2] = s.y - 400; });
+    fillPoints(T.pSmokeD, dark, (s, a, i) => { a[i] = s.x - 400; a[i + 1] = s.h; a[i + 2] = s.y - 400; });
+    fillPoints(T.pFire, fire, (s, a, i) => { a[i] = s.x - 400; a[i + 1] = s.h; a[i + 2] = s.y - 400; });
+    T.renderer.render(T.scene, T.cam);
+  }
+
+  // ===================== HUD y telemetría =====================
+  function updateHudNames() {
+    $('hudMe').textContent = `Tú · ${game.p.def.name}`;
+    $('hudThem').textContent = mode === 'fight' ? `${ENEMIES[S.enemy].name} · ${DIFFS[diffIdx(S.enemy)][0]}` : `Diana · ${ENEMIES[S.enemy].name}`;
+    $('hudTimer').hidden = mode !== 'fight';
+    $('hpMe').style.background = game.p.def.color;
+  }
+  const centerBar = (el, v) => { const pct = Math.abs(v) / 255 * 50; el.style.left = v >= 0 ? '50%' : `${50 - pct}%`; el.style.width = `${pct}%`; };
+  function setPill(el, text, cls) { el.textContent = text; el.className = 'pill' + (cls ? ' ' + cls : ''); }
+  function setDm(el, text, level) { el.textContent = text; el.className = level === 0 ? 'ok' : level === 1 ? 'warnc' : 'badc'; }
+  function updateDom() {
+    const g = game, p = g.p;
+    $('hpMe').style.width = `${p.hp / p.maxHp * 100}%`;
+    $('hpThem').style.width = `${g.o.hp / g.o.maxHp * 100}%`;
+    const t = Math.ceil(g.t); $('hudTimer').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+    const st = $('hudStatus');
+    if (fw.booted && !fw.failsafe && !g.over) {
+      st.hidden = false;
+      let txt, cls = '';
+      if (p.inverted) { txt = p.def.servo ? 'Volcado · sube el servo del todo (I) para enderezarte' : 'Volcado · sin servo: el avance va al revés'; cls = 'on'; }
+      else if (p.stage >= 2 && p.motEff[0] !== p.motEff[1]) { txt = `Motor ${p.motEff[0] < p.motEff[1] ? 'izquierdo' : 'derecho'} dañado · el robot tira hacia un lado`; cls = 'bad'; }
+      else if (fw.turbo) { txt = `Turbo · arma limitada al ${TURBO_ARMA} %`; cls = 'on'; }
+      else if (p.def.servo) txt = `${WEAPONS[p.def.weaponId].name} con el servo · I / K${p.def.turbo ? ' · Y turbo' : ''}`;
+      else if (!p.def.spinner) txt = 'Cuña: empuja al rival contra los muros o al foso';
+      else if (fw.armada) { txt = `Arma armada · ${Math.round(fw.vel)} %${p.def.turbo ? ' · Y turbo' : ''}`; cls = 'on'; }
+      else txt = 'Arma desarmada · pulsa START (Enter)';
+      st.textContent = txt; st.className = 'status' + (cls ? ' ' + cls : '');
+    } else st.hidden = true;
+    const bn = $('banner');
+    let bt = null, bs = '', bc = COL.hazard;
+    if (!fw.booted) { bt = `Armando ESC ${Math.max(0, Math.ceil((CFG.ESC_ARMADO_MS - millis()) / 1000))}`; bs = 'El ESP32 manda 1000 µs al ESC mientras pita'; }
+    else if (g.over) { bt = g.over.text; bs = 'Pulsa R o «Otra ronda»'; bc = g.over.who === 'p' ? COL.good : COL.rival; }
+    else if (fw.failsafe) { bt = 'Failsafe'; bs = 'Sin señal del mando: motores parados y arma desarmada'; bc = COL.rival; }
+    bn.hidden = !bt;
+    if (bt) { $('bannerT').textContent = bt; $('bannerT').style.color = bc; $('bannerS').textContent = bs; }
+
+    centerBar($('bIzq'), fw.mIzq); centerBar($('bDer'), fw.mDer);
+    $('vIzq').textContent = fw.mIzq; $('vDer').textContent = fw.mDer;
+    $('dIzq').textContent = `IN1 ${Math.max(0, fw.mIzq)} · IN2 ${Math.max(0, -fw.mIzq)}`;
+    $('dDer').textContent = `IN3 ${Math.max(0, fw.mDer)} · IN4 ${Math.max(0, -fw.mDer)}`;
+    $('bServo').style.width = `${fw.servo / 180 * 100}%`; $('vServo').textContent = `${fw.servo}°`;
+    $('dServo').textContent = p.def.servo ? `pulso ${map(fw.servo, 0, 180, CFG.SERVO_US_MIN, CFG.SERVO_US_MAX)} µs · GPIO 18` : 'este robot no lleva servo';
+    $('bArma').style.width = `${fw.vel}%`; $('vArma').textContent = `${Math.round(fw.vel)} %`;
+    $('dArma').textContent = p.def.spinner ? `pulso ${fw.escUs} µs · GPIO 19` : `pulso ${fw.escUs} µs · este robot no lleva brushless`;
+    $('bRpm').style.width = `${p.rpm * 100}%`; $('vRpm').textContent = `${Math.round(p.rpm * 100)} %`;
+    if (!fw.booted) setPill($('pConn'), 'Armando ESC', 'hot');
+    else if (fw.failsafe) setPill($('pConn'), 'Failsafe', 'bad');
+    else setPill($('pConn'), 'Conectado', 'good');
+    setPill($('pArm'), fw.armada ? 'Armada' : 'Desarmada', fw.armada ? 'hot' : '');
+    setPill($('pSrc'), fw.src === 'pad' ? 'Mando' : fw.src === 'virtual' ? (S.input === 'touch' ? 'En pantalla' : 'Teclado') : 'Sin mando', fw.src ? 'info' : '');
+    updatePadBox();
+    $('pInv').hidden = !p.inverted;
+    // daños
+    if (p.destroyed) { for (const id of ['dmArmor', 'dmL', 'dmR', 'dmW']) setDm($(id), 'destrozado', 2); }
+    else {
+      setDm($('dmArmor'), p.stage === 0 ? 'intacto' : p.stage === 1 ? 'abollado' : 'falta un panel', Math.min(2, p.stage));
+      setDm($('dmL'), `${Math.round(p.motEff[0] * 100)} %`, p.motEff[0] >= 1 ? 0 : p.motEff[0] > 0.7 ? 1 : 2);
+      setDm($('dmR'), `${Math.round(p.motEff[1] * 100)} %`, p.motEff[1] >= 1 ? 0 : p.motEff[1] > 0.7 ? 1 : 2);
+      setDm($('dmW'), p.def.spinner ? (p.rpmCap < 1 ? `eje doblado · ${Math.round(p.rpmCap * 100)} %` : '100 %') : 'sin brushless', p.def.spinner ? (p.rpmCap < 1 ? 2 : 0) : 0);
+    }
+  }
+
+  // ===================== Selección de robots =====================
+  function choiceCard(id, name, blurb, tags, checked, color) {
+    const b = document.createElement('div');
+    b.className = 'choice'; b.setAttribute('role', 'radio'); b.tabIndex = 0; b.id = id;
+    b.setAttribute('aria-checked', String(checked));
+    const strong = document.createElement('strong');
+    if (color) { const dot = document.createElement('i'); dot.style.background = color; strong.appendChild(dot); }
+    strong.appendChild(document.createTextNode(name));
+    const sp = document.createElement('span'); sp.textContent = blurb;
+    const tg = document.createElement('span'); tg.className = 'tags'; tg.textContent = tags;
+    b.append(strong, sp, tg);
+    return b;
+  }
+  const cfgTags = cfg => `${weightOf(cfg).toLocaleString('es-ES')} g · ${ARMOR[cfg.armor].hp} de vida${cfg.turbo ? ' · turbo' : ''}`;
+  function buildBotChoices() {
+    const el = $('pickBot'); el.innerHTML = '';
+    const entries = Object.entries(PRESETS).map(([id, p]) => [id, p.name, p.blurb, cfgTags(p.cfg), null]);
+    entries.push(['custom', S.custom.name || 'Mi robot', `Tu diseño del taller: ${WEAPONS[S.custom.weapon].name.toLowerCase()}, blindaje ${ARMOR[S.custom.armor].name.toLowerCase()}.`, cfgTags(S.custom), S.custom.color]);
+    for (const [id, name, blurb, tags, color] of entries) {
+      const b = choiceCard(`bot-${id}`, name, blurb, tags, S.bot === id, color);
+      if (id === 'custom') b.classList.add('custom');
+      const select = () => { if (S.bot === id) return; S.bot = id; save(); buildBotChoices(); loadDraft(); resetRound(true); };
+      b.addEventListener('click', select);
+      b.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === b) { ev.preventDefault(); ev.stopPropagation(); select(); } });
+      el.appendChild(b);
+    }
+  }
+  function buildEnemyChoices() {
+    const el = $('pickEnemy'); el.innerHTML = '';
+    for (const [id, d] of Object.entries(ENEMIES)) {
+      const b = choiceCard(`enemy-${id}`, d.name, d.blurb, d.tags, S.enemy === id);
+      const select = () => { const ch = S.enemy !== id; S.enemy = id; save(); el.querySelectorAll('.choice').forEach(c => c.setAttribute('aria-checked', String(c === b))); return ch; };
+      const seg = document.createElement('div'); seg.className = 'diff'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', `Dificultad de ${d.name}`);
+      DIFFS.forEach(([label], i) => {
+        const db = document.createElement('button');
+        db.type = 'button'; db.textContent = label; db.id = `diff-${id}-${i}`;
+        if (i === EXTREMO) { db.className = 'x'; db.title = 'Más rápido, anticipa tus movimientos, pega más fuerte y tiene un 25 % más de vida'; }
+        db.setAttribute('aria-pressed', String(diffIdx(id) === i));
+        db.addEventListener('click', ev => {
+          ev.stopPropagation();
+          S.diffs[id] = i; select();
+          seg.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+          resetRound(true);
+        });
+        seg.appendChild(db);
+      });
+      b.appendChild(seg);
+      b.addEventListener('click', () => { if (select()) resetRound(true); });
+      b.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === b) { ev.preventDefault(); ev.stopPropagation(); if (select()) resetRound(true); } });
+      el.appendChild(b);
+    }
+  }
+
+  // ===================== Taller =====================
+  let draft = draftFrom();
+  function loadDraft() { draft = draftFrom(); renderShop(); }
+  function optButtons(el, list, key, labelFn) {
+    el.innerHTML = '';
+    for (const [id, it] of Object.entries(list)) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = `opt-${key}-${id}`;
+      b.setAttribute('aria-pressed', String(draft[key] === id));
+      const t = document.createElement('span'); t.textContent = labelFn ? labelFn(it) : it.name;
+      const sm = document.createElement('small'); sm.textContent = `${it.w} g`;
+      b.append(t, sm);
+      b.addEventListener('click', () => { draft[key] = id; commitDraft(true); });
+      el.appendChild(b);
+    }
+  }
+  function renderShop() {
+    optButtons($('optWeapon'), WEAPONS, 'weapon', it => `${it.name}${it.servo ? ' · servo' : it.weapon === 'wedge' ? '' : ' · brushless'}`);
+    $('weaponHint').textContent = WEAPONS[draft.weapon].help;
+    optButtons($('optArmor'), ARMOR, 'armor', it => `${it.name} (${it.note})`);
+    optButtons($('optDrive'), DRIVE, 'drive');
+    const ot = $('optTurbo'); ot.innerHTML = '';
+    [[false, 'Sin turbo', 0], [true, 'Con turbo', TURBO_W]].forEach(([val, label, w]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = `opt-turbo-${val ? 'si' : 'no'}`;
+      b.setAttribute('aria-pressed', String(!!draft.turbo === val));
+      const t = document.createElement('span'); t.textContent = label;
+      const sm = document.createElement('small'); sm.textContent = `${w} g`;
+      b.append(t, sm);
+      b.addEventListener('click', () => { draft.turbo = val; commitDraft(true); });
+      ot.appendChild(b);
+    });
+    const sw = $('optColor'); sw.innerHTML = '';
+    COLORS.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = `opt-color-${i}`; b.style.background = c; b.setAttribute('aria-label', `Color ${i + 1}`);
+      b.setAttribute('aria-pressed', String(draft.color === c));
+      b.addEventListener('click', () => { draft.color = c; commitDraft(false); });
+      sw.appendChild(b);
+    });
+    const nm = $('cfgName'); if (document.activeElement !== nm) nm.value = draft.name || '';
+    $('shopFrom').textContent = S.bot === 'custom' ? 'Editando tu diseño' : `Basado en ${PRESETS[S.bot].name}: al cambiar algo se guarda como «${S.custom.name || 'Mi robot'}»`;
+    // peso y estadísticas
+    const wgt = weightOf(draft), over = wgt - LIMIT_W;
+    $('wTotal').innerHTML = '';
+    $('wTotal').append(document.createTextNode(`${wgt.toLocaleString('es-ES')} g `));
+    const sm = document.createElement('small'); sm.textContent = `/ ${LIMIT_W.toLocaleString('es-ES')} g`; $('wTotal').appendChild(sm);
+    const bar = $('wBar'); bar.style.width = `${Math.min(100, wgt / LIMIT_W * 100)}%`; bar.className = over > 0 ? 'over' : '';
+    const msg = $('wMsg');
+    if (over > 0) { msg.textContent = `Te pasas ${over} g del límite. Quita peso para poder competir con él.`; msg.className = 'wmsg bad'; }
+    else { msg.textContent = `Dentro del reglamento: te sobran ${-over} g.`; msg.className = 'wmsg'; }
+    const def = buildDef(draft), m = WEAPONS[draft.weapon];
+    const stats = [
+      ['Vida', def.hp, 135, `${def.hp}`],
+      ['Velocidad', def.speed, 1.25, `${Math.round(def.speed * 100)} %`],
+      ['Agarre', def.grip, 1.35, `${Math.round(def.grip * 100)} %`],
+      ['Arma', m.dmg ? m.dmg : (m.servo ? 12 : 0), 32, m.dmg ? `${m.dmg}` : (m.servo ? 'control' : '—')]
+    ];
+    const box = $('wStats'); box.innerHTML = '';
+    for (const [lbl, v, max, txt] of stats) {
+      const a = document.createElement('span'); a.textContent = lbl;
+      const sb = document.createElement('div'); sb.className = 'sb'; const fi = document.createElement('i'); fi.style.width = `${Math.min(100, v / max * 100)}%`; fi.style.background = draft.color || COLORS[0]; sb.appendChild(fi);
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = txt;
+      box.append(a, sb, n);
+    }
+  }
+  function commitDraft(structural) {
+    if (!draft.name) draft.name = S.custom.name || 'Mi robot';
+    renderShop();
+    if (weightOf(draft) > LIMIT_W) return; // no se aplica hasta que pese lo permitido
+    const wasCustom = S.bot === 'custom';
+    S.custom = Object.assign({}, draft); S.bot = 'custom'; save();
+    buildBotChoices();
+    renderShop();
+    if (structural || !wasCustom) resetRound(true);
+    else { game.p.def = buildDef(S.custom); if (three) rebuildBots3D(); updateHudNames(); }
+  }
+  $('cfgName').addEventListener('input', e => {
+    draft.name = e.target.value.trim() || 'Mi robot';
+    if (S.bot === 'custom' && weightOf(draft) <= LIMIT_W) {
+      S.custom.name = draft.name; save(); game.p.def.name = draft.name; updateHudNames();
+      const card = $('bot-custom'); if (card) card.querySelector('strong').lastChild.textContent = draft.name;
+    }
+  });
+  $('cfgName').addEventListener('change', () => { if (S.bot !== 'custom') commitDraft(false); });
+
+  // ===================== Ajustes =====================
+  const sliders = [['sVmax', 'oVmax', 'vmax', v => v], ['sSens', 'oSens', 'sens', v => `${v} %`], ['sExpo', 'oExpo', 'expo', v => `${v} %`], ['sZm', 'oZm', 'zm', v => v], ['sRampa', 'oRampa', 'rampa', v => `${v} %/s`]];
+  function syncSliders() {
+    for (const [sid, oid, key, fmt] of sliders) { $(sid).value = S[key]; $(oid).textContent = fmt(S[key]); }
+    $('sInc').checked = S.inc;
+  }
+  for (const [sid, oid, key, fmt] of sliders) {
+    $(sid).addEventListener('input', e => { S[key] = Number(e.target.value); $(oid).textContent = fmt(S[key]); save(); refreshCode(); });
+  }
+  $('sInc').addEventListener('change', e => { S.inc = e.target.checked; save(); refreshCode(); LOG('SIM', `Arma en modo ${S.inc ? 'incremental' : 'directo'}`); });
+  $('resetSets').addEventListener('click', () => {
+    Object.assign(S, { vmax: 255, sens: 100, expo: 0, zm: 50, rampa: 60, inc: true });
+    syncSliders(); save(); refreshCode(); LOG('SIM', 'Ajustes devueltos a los valores del codigo');
+  });
+  syncSliders();
+
+  function codeText() {
+    const lines = [
+      '// ---- Pega esto en la CONFIGURACION de battlebot_bluepad32.ino ----',
+      `const int  VELOCIDAD_MAX_TRACCION = ${S.vmax};`,
+      `const int  ZONA_MUERTA_STICK      = ${S.zm};`,
+      `const bool MODO_ARMA_INCREMENTAL  = ${S.inc ? 'true' : 'false'};`,
+      `const float ARMA_RAMPA_PORC_SEG   = ${S.rampa}.0;`
+    ];
+    if (S.sens !== 100 || S.expo !== 0) {
+      lines.push(
+        `const int  SENSIBILIDAD_GIRO      = ${S.sens};   // % (nuevo)`,
+        `const int  EXPO_STICK             = ${S.expo};    // % (nuevo)`,
+        '',
+        '// ---- Anade esta funcion debajo de stickA255() ----',
+        'int aplicarExpo(int v) {',
+        '  float n = v / 511.0f, e = EXPO_STICK / 100.0f;',
+        '  return (int)(((1 - e) * n + e * n * n * n) * 511);',
+        '}',
+        '',
+        '// ---- En loop(), cambia las lineas de avance y giro por ----',
+        'int avance = stickA255(-aplicarExpo(zonaMuerta(ly, ZONA_MUERTA_STICK)));',
+        'int giro   = stickA255( aplicarExpo(zonaMuerta(lx, ZONA_MUERTA_STICK))) * SENSIBILIDAD_GIRO / 100;'
+      );
+    }
+    const d = game && game.p.def;
+    if (d && d.spinner) lines.push('',
+      '// ---- Arma con el stick derecho (I / K en el simulador) ----',
+      '// En loop(), borra el bloque "---- Servo ----" (este robot no lleva servo)',
+      '// y sustituye el bloque "---- Arma ----" por:',
+      'int pot = constrain(-zonaMuerta(ry, ZONA_MUERTA_STICK), -511, 511);  // arriba = sube',
+      'if (armaArmada) {',
+      '  if (MODO_ARMA_INCREMENTAL) velocidadArma += (pot / 511.0f) * ARMA_RAMPA_PORC_SEG * dt;',
+      '  else                       velocidadArma = max(0, pot) * 100.0f / 511.0f;',
+      '  velocidadArma = constrain(velocidadArma, 0.0f, 100.0f);',
+      '} else {',
+      '  velocidadArma = 0;',
+      '}',
+      'actualizarArma();');
+    else if (d && d.servo) lines.push('',
+      '// ---- Este robot usa el servo como arma (stick derecho) ----',
+      '// El bloque "---- Servo ----" del codigo ya hace eso. No conectes ESC ni brushless:',
+      '// los gatillos no se usan y el pin 19 se queda libre.');
+    else if (d) lines.push('', '// ---- Este robot es una cuna sin motor de arma: ni ESC ni servo ----');
+    if (d && d.turbo) lines.push('',
+      '// ---- Turbo con el boton Y (arriba del rombo) ----',
+      '// El turbo solo puede subir la velocidad si en modo normal la limitas:',
+      'const int VELOCIDAD_NORMAL  = 190;  // sin turbo (el simulador usa esta relacion)',
+      'const int LIMITE_ARMA_TURBO = 50;   // % maximo del arma con turbo',
+      'float limiteArma = 100;              // global, debajo de las variables de estado',
+      '',
+      '// En actualizarArma(), cambia la primera linea por:',
+      'int us = ESC_US_MIN + (int)((ESC_US_MAX - ESC_US_MIN) * min(velocidadArma, limiteArma) / 100.0f);',
+      '',
+      '// En loop(), justo despues de leer los sticks:',
+      'bool turbo = mando->y();',
+      'int vmax = turbo ? 255 : VELOCIDAD_NORMAL;',
+      'limiteArma = turbo ? LIMITE_ARMA_TURBO : 100;',
+      '// y en la traccion usa vmax en lugar de VELOCIDAD_MAX_TRACCION:',
+      'izq = (long)izq * vmax / 255;',
+      'der = (long)der * vmax / 255;');
+    return lines.join('\n');
+  }
+  function refreshCode() { $('codeOut').textContent = codeText(); }
+  $('toCode').addEventListener('click', () => {
+    const bx = $('codeBox'); bx.hidden = !bx.hidden; refreshCode();
+    $('toCode').textContent = bx.hidden ? 'Ver código para el ESP32' : 'Ocultar código';
+  });
+  $('copyCode').addEventListener('click', () => {
+    const txt = codeText();
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents($('codeOut')); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); $('copyMsg').textContent = 'Seleccionado: pulsa Ctrl+C'; };
+    try { navigator.clipboard.writeText(txt).then(() => { $('copyMsg').textContent = 'Copiado'; }, fallback); } catch (e) { fallback(); }
+  });
+
+  // ===================== Barra superior =====================
+  const btnFight = $('modeFight'), btnFree = $('modeFree');
+  function setMode(m) {
+    mode = m;
+    btnFight.setAttribute('aria-pressed', String(m === 'fight'));
+    btnFree.setAttribute('aria-pressed', String(m === 'free'));
+    resetRound(true);
+  }
+  btnFight.addEventListener('click', () => setMode('fight'));
+  btnFree.addEventListener('click', () => setMode('free'));
+  function setView(v) {
+    if (v === '3d' && !init3D()) {
+      $('view3d').disabled = true;
+      $('hint').textContent = 'Tu navegador no puede mostrar la vista 3D (WebGL no disponible). Sigue en 2D.';
+      v = '2d';
+    }
+    S.view = v; save();
+    $('view2d').setAttribute('aria-pressed', String(v === '2d'));
+    $('view3d').setAttribute('aria-pressed', String(v === '3d'));
+    c2d.hidden = v !== '2d'; c3d.hidden = v !== '3d';
+    $('camSeg').hidden = v !== '3d';
+    if (v === '3d') { resize3D(); c3d.focus({ preventScroll: true }); } else resize2D();
+  }
+  function setCam(c) {
+    S.cam = c; save();
+    $('camChase').setAttribute('aria-pressed', String(c === 'chase'));
+    $('camDriver').setAttribute('aria-pressed', String(c === 'driver'));
+    $('camTop').setAttribute('aria-pressed', String(c === 'top'));
+  }
+  $('view2d').addEventListener('click', () => setView('2d'));
+  $('view3d').addEventListener('click', () => setView('3d'));
+  $('camChase').addEventListener('click', () => setCam('chase'));
+  $('camDriver').addEventListener('click', () => setCam('driver'));
+  $('camTop').addEventListener('click', () => setCam('top'));
+  $('cut').addEventListener('click', () => {
+    signalCut = !signalCut;
+    $('cut').setAttribute('aria-pressed', String(signalCut));
+    $('cut').textContent = signalCut ? 'Recuperar señal' : 'Cortar señal';
+    LOG('SIM', signalCut ? 'Simulando que el mando pierde la conexion' : 'Simulando que el mando vuelve a conectarse');
+  });
+  $('restart').addEventListener('click', () => { restartReq = true; });
+  c2d.addEventListener('pointerdown', () => c2d.focus());
+  c3d.addEventListener('pointerdown', () => c3d.focus());
+  new ResizeObserver(() => { resize2D(); resize3D(); }).observe($('stage'));
+
+  function makeStick(el, vertOnly, cb) {
+    const knob = el.querySelector('.knob'); let id = null;
+    const move = e => {
+      const r = el.getBoundingClientRect();
+      let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+      if (vertOnly) x = 0;
+      const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+      knob.style.transform = `translate(${x * r.width * 0.3}px, ${y * r.height * 0.3}px)`;
+      cb(x, y);
+    };
+    el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); move(e); });
+    el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+    const end = e => { if (e.pointerId !== id) return; id = null; knob.style.transform = ''; cb(0, 0); };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  }
+  makeStick($('stickL'), false, (x, y) => { touch.lx = x; touch.ly = y; });
+  makeStick($('stickR'), true, (x, y) => { touch.ry = y; });
+  document.querySelectorAll('[data-hold]').forEach(b => {
+    const k = b.dataset.hold;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); touch[k] = true; });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => { touch[k] = false; }));
+  });
+
+  // ===================== Forma de control =====================
+  const INPUT_HINT = {
+    keys: 'Haz clic en la arena para que el teclado mueva el robot.',
+    touch: 'Usa los sticks y botones de debajo de la arena (con el dedo o arrastrando con el ratón).',
+    pad: 'Conecta el mando al PC por USB o Bluetooth y pulsa A para que el navegador lo detecte. No pulses el botón central: Windows o Steam lo usan para abrir sus menús de juegos.'
+  };
+  let padSeen = null;
+  function setInput(m) {
+    if (!['keys', 'touch', 'pad'].includes(m)) m = 'keys';
+    const changed = S.input !== m;
+    S.input = m; save();
+    $('inKeys').setAttribute('aria-pressed', String(m === 'keys'));
+    $('inTouch').setAttribute('aria-pressed', String(m === 'touch'));
+    $('inPad').setAttribute('aria-pressed', String(m === 'pad'));
+    $('touchPad').classList.toggle('on', m === 'touch');
+    $('padBox').hidden = m !== 'pad';
+    $('hint').textContent = INPUT_HINT[m];
+    keys.clear();
+    if (changed) LOG('SIM', `Control cambiado a: ${m === 'keys' ? 'teclado' : m === 'touch' ? 'mando en pantalla' : 'mando USB / Xbox'}`);
+    updatePadBox();
+  }
+  function updatePadBox() {
+    const st = $('inputStatus');
+    if (S.input !== 'pad') { st.textContent = S.input === 'keys' ? 'W A S D para moverte, I / K para el arma, Enter START, Espacio parar, Y turbo.' : 'Los controles aparecen debajo de la arena.'; return; }
+    const g = getPad();
+    if (!g) {
+      st.textContent = padBlocked ? 'Esta vista no deja usar mandos: descarga el simulador y ábrelo con Chrome o Edge desde tu ordenador.' : padSeen ? 'Se ha desconectado el mando. Vuelve a conectarlo y pulsa A.' : 'Esperando mando: pulsa A (no el botón central). Si no aparece nunca, descarga el simulador y ábrelo con Chrome o Edge desde tu ordenador.';
+      st.style.color = COL.rival; $('padTest').innerHTML = ''; return;
+    }
+    padSeen = g.id;
+    const xbox = /xbox|xinput|045e/i.test(g.id);
+    st.style.color = '';
+    st.textContent = `${xbox ? 'Mando Xbox 360 detectado' : 'Mando detectado'}: ${g.id}${g.mapping === 'standard' ? '' : ' · el navegador no lo reconoce como estándar, puede que algún botón esté cambiado'}`;
+    if (S.padMaps[g.id]) st.textContent = `Mando detectado: ${g.id} · usando tus botones configurados`;
+    const v = padValues(g);
+    const items = [
+      [`Izq ${v.lx.toFixed(2)} / ${v.ly.toFixed(2)}`, Math.hypot(v.lx, v.ly) > 0.1],
+      [`Der ↕ ${v.ry.toFixed(2)}`, Math.abs(v.ry) > 0.1],
+      ['START', v.start], ['Parar', v.a], ['Turbo', v.y]
+    ];
+    const box = $('padTest');
+    if (box.children.length !== items.length) { box.innerHTML = ''; items.forEach(() => box.appendChild(document.createElement('span'))); }
+    items.forEach(([t, on], i) => { const el = box.children[i]; el.textContent = t; el.className = on ? 'on' : ''; });
+  }
+  $('inKeys').addEventListener('click', () => setInput('keys'));
+  $('inTouch').addEventListener('click', () => setInput('touch'));
+  $('inPad').addEventListener('click', () => setInput('pad'));
+
+  // ===================== Asistente para configurar cualquier mando =====================
+  // Lee el mando con la distribución estándar o con la que el usuario ha configurado
+  function padValues(g) {
+    const m = S.padMaps[g.id];
+    const ax = i => (g.axes[i] || 0);
+    const bp = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5));
+    if (!m) return { lx: ax(0), ly: ax(1), ry: ax(3), start: bp(9), a: bp(0), y: bp(3) };
+    const axv = k => m[k] ? constrain(((g.axes[m[k].axis] || 0) - (m[k].rest || 0)) * m[k].sign, -1, 1) : 0;
+    return { lx: axv('lx'), ly: axv('ly'), ry: axv('ry'), start: m.start ? bp(m.start.btn) : false, a: m.a ? bp(m.a.btn) : false, y: m.y ? bp(m.y.btn) : false };
+  }
+  const WIZ = [
+    ['lx', 'axis', 'Paso 1 de 6: mueve el stick IZQUIERDO a la DERECHA y mantenlo.'],
+    ['ly', 'axis', 'Paso 2 de 6: mueve el stick IZQUIERDO hacia ABAJO y mantenlo.'],
+    ['ry', 'axis', 'Paso 3 de 6: mueve el stick DERECHO hacia ABAJO y mantenlo.'],
+    ['start', 'btn', 'Paso 4 de 6: pulsa START (o +, MENU).'],
+    ['a', 'btn', 'Paso 5 de 6: pulsa el botón de ABAJO del rombo (parar el arma).'],
+    ['y', 'btn', 'Paso 6 de 6: pulsa el botón de ARRIBA del rombo (turbo).']
+  ];
+  let wiz = null;
+  function startWizard() {
+    const g = getPad();
+    if (!g) { $('wizText').textContent = 'Primero conecta el mando y pulsa un botón para que aparezca arriba.'; return; }
+    wiz = { i: 0, map: {}, base: g.axes.slice(), released: false, id: g.id, usedAx: new Set(), usedBtn: new Set() };
+    $('wizText').textContent = 'Suelta todo el mando…';
+    LOG('SIM', `Configurando botones de: ${g.id}`);
+  }
+  function wizardTick() {
+    if (!wiz) return;
+    const g = getPad();
+    if (!g) { wiz = null; $('wizText').textContent = 'Se ha desconectado el mando. Vuelve a empezar.'; return; }
+    const [key, type, text] = WIZ[wiz.i];
+    const pressed = g.buttons.map(b => b.pressed || b.value > 0.5);
+    if (!wiz.released) {
+      const moved = g.axes.some((v, i) => Math.abs(v - wiz.base[i]) > 0.3);
+      if (!pressed.some(Boolean) && !moved) { wiz.released = true; $('wizText').textContent = text; }
+      return;
+    }
+    if (type === 'axis') {
+      let best = -1, bv = 0;
+      g.axes.forEach((v, i) => { const d = v - wiz.base[i]; if (!wiz.usedAx.has(i) && Math.abs(d) > Math.abs(bv)) { bv = d; best = i; } });
+      if (Math.abs(bv) > 0.6) { wiz.map[key] = { axis: best, sign: bv > 0 ? 1 : -1, rest: wiz.base[best] }; wiz.usedAx.add(best); nextStep(); }
+    } else {
+      const i = pressed.findIndex((p, j) => p && !wiz.usedBtn.has(j));
+      if (i >= 0) { wiz.map[key] = { btn: i }; wiz.usedBtn.add(i); nextStep(); }
+    }
+  }
+  function nextStep() {
+    wiz.i++; wiz.released = false;
+    if (wiz.i >= WIZ.length) {
+      S.padMaps[wiz.id] = wiz.map; save();
+      LOG('SIM', 'Botones del mando guardados');
+      $('wizText').textContent = 'Listo: botones guardados. Comprueba en la prueba de arriba que todo se ilumina bien.';
+      wiz = null;
+    } else $('wizText').textContent = 'Bien. Suelta todo el mando…';
+  }
+  $('wizStart').addEventListener('click', startWizard);
+  $('wizReset').addEventListener('click', () => {
+    const g = getPad();
+    if (g && S.padMaps[g.id]) { delete S.padMaps[g.id]; save(); }
+    wiz = null; $('wizText').textContent = 'Usando la distribución estándar (la de un mando de Xbox).';
+  });
+  window.addEventListener('gamepaddisconnected', e => LOG('SIM', `El navegador ha perdido el mando: ${e.gamepad.id}`));
+
+  // ===================== Bucle principal =====================
+  setInput(S.input);
+  buildBotChoices();
+  buildEnemyChoices();
+  resetRound(false);
+  renderShop();
+  setCam(S.cam);
+  setView(S.view);
+  resize2D();
+  bootLogs();
+  let last = performance.now(), accT = 0, domT = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (restartReq) { restartReq = false; resetRound(true); }
+    wizardTick();
+    accT += dt * 1000;
+    while (accT >= CFG.PERIODO_CONTROL) { controlTick(CFG.PERIODO_CONTROL / 1000); accT -= CFG.PERIODO_CONTROL; }
+    physics(dt);
+    if (S.view === '3d' && three) draw3D(dt); else draw2D();
+    domT += dt; if (domT > 0.05) { domT = 0; updateDom(); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

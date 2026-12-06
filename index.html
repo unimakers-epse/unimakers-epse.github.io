@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Uni-Makers EPSE · Club de mecatrónica</title>
+  <meta name="description" content="Club de mecatrónica de la Escuela Politécnica Superior de Elche (UMH). Robots de competición y dos proyectos espaciales: EuRoC y Fly Your Satellite!.">
+  <meta property="og:title" content="Uni-Makers EPSE · Construye. Compite. Despega.">
+  <meta property="og:description" content="Robots de competición y proyectos espaciales hechos por estudiantes de la EPSE (UMH).">
+  <meta property="og:image" content="img/compartir.jpg">
+  <meta name="theme-color" content="#07080b">
+  <link rel="icon" href="img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body data-raiz="" data-pagina="inicio">
+
+<main>
+  <!-- PORTADA: escena 3D en js/escena.js -->
+  <section class="portada">
+    <canvas id="escena3d" aria-hidden="true"></canvas>
+    <div class="dentro">
+      <p class="antetitulo">Club de mecatrónica · EPSE · Universidad Miguel Hernández</p>
+      <h1 class="titulo-xl ancha">
+        <span class="linea-t"><span>Construye.</span></span>
+        <span class="linea-t"><span>Compite.</span></span>
+        <span class="linea-t"><span class="naranja">Despega.</span></span>
+      </h1>
+      <p class="lead">Somos estudiantes de ingeniería de Elche. Diseñamos y construimos robots de competición, y estamos empezando dos proyectos espaciales: un cohete para EuRoC y un satélite para Fly Your Satellite!, de la Agencia Espacial Europea.</p>
+      <div class="botones">
+        <a class="boton" href="#proyectos" data-flecha>Ver los proyectos</a>
+        <a class="boton hueco" href="patrocina.html">Patrocinar el club</a>
+      </div>
+      <div class="telemetria">
+        <span class="vivo">Temporada <b>2026/27</b> en marcha</span>
+        <span>Base <b>38,27° N · 0,70° O</b> · Elche</span>
+        <span>Próxima cita <b>Robolid, 12 y 13 de marzo</b></span>
+      </div>
+    </div>
+    <div class="indicador-bajar" aria-hidden="true"></div>
+  </section>
+
+  <div class="cinta" id="cinta" aria-hidden="true"></div>
+
+  <!-- DE LA PROTOBOARD A LA ÓRBITA -->
+  <section class="altitud" id="mision">
+    <div class="dentro">
+      <div class="intro">
+        <p class="antetitulo rv" style="color:#ffb27a">Quiénes somos</p>
+        <h2 class="titulo-l ancha rv" style="--i:1">De la protoboard<br>a la órbita</h2>
+        <p class="lead rv" style="--i:2">Uni-Makers es un solo club con seis equipos: sumo, velocistas, laberinto, combate, cohete y satélite. Está abierto a cualquier grado de la EPSE y no hace falta experiencia: aquí se aprende construyendo, y cada etapa se apoya en la anterior.</p>
+      </div>
+      <div class="etapas">
+        <div class="etapa rv">
+          <div class="etapa-img"><img src="img/modelos/protoboard.png" alt="Protoboard con una placa ESP32, LEDs, resistencias y cables" loading="lazy" width="800" height="360"></div>
+          <div><p class="capa">01 · El taller</p><h3>Primero, la protoboard</h3><p>Todo empieza en la mesa: un microcontrolador, unos cables y un LED que parpadea. Electrónica, soldadura, programación y diseño 3D se aprenden aquí, haciendo.</p></div>
+        </div>
+        <div class="etapa rv">
+          <div class="etapa-img"><img src="img/modelos/velocista.png" alt="Modelo 3D de un robot siguelíneas" loading="lazy" width="836" height="567"></div>
+          <div><p class="capa">02 · La pista</p><h3>Después, a competir</h3><p>Con eso se construyen robots de minisumo, velocistas, de laberinto y de combate. La competición pone a prueba el diseño de verdad: o funciona, o pierdes. <a href="proyectos/robots.html">Ver los robots</a></p></div>
+        </div>
+        <div class="etapa rv">
+          <div class="etapa-img"><img src="img/modelos/cohete.png" alt="Ilustración de un cohete de competición universitaria" loading="lazy" width="745" height="1030"></div>
+          <div><p class="capa">03 · El cielo</p><h3>Luego, un cohete</h3><p>El siguiente paso es la European Rocketry Challenge, la competición universitaria europea de cohetes. Estamos formando el equipo y aprendiendo a diseñarlo. <a href="proyectos/euroc.html">Ver EuRoC</a></p></div>
+        </div>
+        <div class="etapa rv">
+          <div class="etapa-img"><img src="img/modelos/cubesat.png" alt="Ilustración de un CubeSat con paneles solares y antenas" loading="lazy" width="693" height="637"></div>
+          <div><p class="capa">04 · La órbita</p><h3>Y el espacio</h3><p>La meta más lejana: proponer un CubeSat al programa Fly Your Satellite! de la ESA. Primero hay que convencer a la Agencia Espacial Europea con un buen diseño. <a href="proyectos/fys.html">Ver Fly Your Satellite!</a></p></div>
+        </div>
+      </div>
+      <div class="cifras">
+        <div class="rv"><strong data-contar="31">0</strong><span>miembros esta temporada</span></div>
+        <div class="rv" style="--i:1"><strong data-contar="6">0</strong><span>equipos</span></div>
+        <div class="rv" style="--i:2"><strong data-contar="4">0</strong><span>proyectos</span></div>
+        <div class="rv" style="--i:3"><strong data-contar="9">0</strong><span>kits en preparación</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROYECTOS -->
+  <section class="banda panel rejilla-plano" id="proyectos">
+    <div class="dentro">
+      <div class="cabecera-seccion">
+        <div>
+          <p class="antetitulo rv">Proyectos</p>
+          <h2 class="titulo-l ancha rv" style="--i:1">En qué trabajamos</h2>
+        </div>
+        <p class="lead rv" style="--i:2">Entra en cada uno para ver qué es, en qué punto está, qué falta por decidir y un modelo 3D que explica cómo es por dentro.</p>
+      </div>
+      <div class="proyectos">
+        <a class="proyecto grande rv escala" href="proyectos/euroc.html">
+          <span class="estado">Formando el equipo</span>
+          <div class="ilustracion"><img src="img/modelos/cohete.png" alt="" loading="lazy"></div>
+          <div>
+            <h3>Cohete · EuRoC</h3>
+            <p>Queremos presentarnos a la European Rocketry Challenge, en Portugal. La categoría y el tipo de motor aún no están decididos: te contamos las opciones.</p>
+            <span class="ver">Entrar en el proyecto <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
+          </div>
+        </a>
+        <a class="proyecto estrecho rv escala" style="--i:1" href="proyectos/fys.html">
+          <span class="estado">Estudiando la misión</span>
+          <div class="ilustracion"><img src="img/modelos/cubesat.png" alt="" loading="lazy"></div>
+          <div>
+            <h3>Satélite · Fly Your Satellite!</h3>
+            <p>Un CubeSat diseñado por estudiantes para el programa educativo de la ESA. Tamaño y misión, por decidir.</p>
+            <span class="ver">Entrar en el proyecto <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
+          </div>
+        </a>
+        <a class="proyecto estrecho rv escala" href="proyectos/robots.html">
+          <span class="estado">Temporada 2026/27</span>
+          <div class="ilustracion"><img src="img/modelos/velocista.png" alt="" loading="lazy" class="robot-tarjeta"></div>
+          <div>
+            <h3>Robots de competición</h3>
+            <p>Minisumo, sumo, velocistas, laberinto y combate, para Robolid, Cybertech y CombatBots.</p>
+            <span class="ver">Entrar en el proyecto <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
+          </div>
+        </a>
+        <a class="proyecto grande rv escala" style="--i:1" href="proyectos/globo.html">
+          <span class="estado idea">Idea en estudio</span>
+          <div>
+            <h3>Globo estratosférico</h3>
+            <p>Un pico balloon: un globo pequeño con un rastreador solar que emite su posición por radio mientras da vueltas al mundo. Un proyecto propio, fuera de cualquier concurso.</p>
+            <span class="ver">Entrar en el proyecto <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPETICIONES -->
+  <section class="banda" id="competiciones">
+    <div class="dentro">
+      <div class="cabecera-seccion">
+        <div>
+          <p class="antetitulo rv">Competiciones</p>
+          <h2 class="titulo-l ancha rv" style="--i:1">Dónde vamos a estar</h2>
+        </div>
+        <p class="lead rv" style="--i:2">Solo ponemos fecha cuando la organización la ha publicado. Lo demás está marcado como pendiente.</p>
+      </div>
+      <table class="tabla apilada">
+        <thead><tr><th>Competición</th><th>Equipo</th><th>Fecha</th><th>Dónde</th></tr></thead>
+        <tbody id="tabla-competiciones"></tbody>
+      </table>
+      <div class="botones rv" style="margin-top:2rem"><a class="boton hueco" href="competiciones.html" data-flecha>Cómo es cada competición</a></div>
+    </div>
+  </section>
+
+  <!-- PATROCINIO -->
+  <section class="torque" id="torque">
+    <div class="torque-fondo" aria-hidden="true"><img src="img/torque/portada.jpg" alt="" loading="lazy"></div>
+    <div class="dentro torque-dentro">
+      <div class="torque-texto">
+        <span class="steam-chip rv"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="15.5" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.5" cy="15.5" r="2.2" fill="currentColor"/><path d="M1.5 13.5l7 2 6-6" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>Próximamente en Steam</span>
+        <p class="antetitulo rv" style="--i:1">El juego del club</p>
+        <h2 class="torque-titulo rv" style="--i:1">TORQUE<span>Liga de Robots</span></h2>
+        <p class="lead rv" style="--i:2">Hemos convertido nuestros simuladores en un videojuego. Combate, minisumo, velocista y siguelíneas con física de verdad, y un modo en el que programas tu propio robot, al estilo Arduino, y lo ves competir solo.</p>
+        <ul class="torque-datos rv" style="--i:3">
+          <li><strong>4</strong><span>modalidades de competición</span></li>
+          <li><strong>14</strong><span>robots: cuñas, spinners, martillos, lanzallamas</span></li>
+          <li><strong>5</strong><span>arenas y pistas</span></li>
+          <li><strong>11</strong><span>eventos en la liga</span></li>
+        </ul>
+        <p class="suave rv" style="--i:4">Con teclado, ratón, mando o pantalla táctil, y a dobles en la misma pantalla. Lo publicaremos en Steam e itch.io; cuando tenga fecha, la pondremos aquí.</p>
+      </div>
+      <div class="torque-capturas rv" style="--i:2">
+        <figure><img src="img/torque/combate.jpg" alt="Combate en una arena de TORQUE entre dos robots" loading="lazy"><figcaption>Combate en la arena</figcaption></figure>
+        <figure><img src="img/torque/robots.jpg" alt="Selección de robots en TORQUE" loading="lazy"><figcaption>14 robots</figcaption></figure>
+        <figure><img src="img/torque/taller.jpg" alt="Taller de mejoras de TORQUE" loading="lazy"><figcaption>Taller y garaje</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="banda clara patrocinio-hero">
+    <div class="dentro">
+      <p class="antetitulo rv">Buscamos patrocinadores</p>
+      <p class="grande rv" style="--i:1">Tu marca,<br>en la pista y en el cielo.</p>
+      <div class="dos" style="margin-top:2.5rem;align-items:end">
+        <p class="lead rv" style="--i:2">Somos un club que empieza y lo necesitamos casi todo: componentes, material, herramientas, servicios y viajes. Tu empresa puede ayudar con dinero o en especie, y a cambio su logo va en nuestros robots y proyectos, y conoce de primera mano a los ingenieros que va a querer contratar.</p>
+        <div class="botones rv" style="--i:3">
+          <a class="boton" href="patrocina.html" data-flecha>Ver cómo patrocinar</a>
+          <a class="boton hueco" data-enlace="contacto" href="#">Escribirnos</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LO QUE VIENE -->
+  <section class="banda">
+    <div class="dentro">
+      <div class="cabecera-seccion">
+        <div>
+          <p class="antetitulo rv">Lo que viene</p>
+          <h2 class="titulo-l ancha rv" style="--i:1">Kits para aprender a construir</h2>
+        </div>
+        <p class="lead rv" style="--i:2">Estamos preparando kits con todo lo necesario para montar tu propio proyecto en una o dos tardes, desde tu primer Arduino hasta un robot de combate. Todavía no están a la venta.</p>
+      </div>
+      <div class="kits">
+        <div class="kit-nivel rv"><h3>Iniciación</h3><ul><li><strong>Arduino desde cero</strong><span>Tu primer circuito y tu primer programa.</span></li></ul></div>
+        <div class="kit-nivel rv" style="--i:1"><h3>Intermedio</h3><ul><li><strong>Siguelíneas PID</strong><span>Un robot que sigue una línea negra.</span></li><li><strong>Aviónica de cohete</strong><span>Sensores y registro de datos de vuelo.</span></li><li><strong>Estación de tierra LoRa</strong><span>Radio para recibir datos a distancia.</span></li></ul></div>
+        <div class="kit-nivel rv" style="--i:2"><h3>Avanzado</h3><ul><li><strong>Minisumo 500 g</strong><span>Robot autónomo de sumo.</span></li><li><strong>Laberinto</strong><span>Un micromouse que resuelve laberintos.</span></li><li><strong>Satélite CanSat</strong><span>Un satélite del tamaño de una lata.</span></li></ul></div>
+        <div class="kit-nivel rv" style="--i:3"><h3>Combate</h3><ul><li><strong>Antweight 150 g</strong><span>Robot de combate pequeño.</span></li><li><strong>Antweight spinner</strong><span>Con arma giratoria.</span></li></ul></div>
+      </div>
+      <div class="botones rv" style="margin-top:2rem"><a class="boton hueco" href="tienda.html" data-flecha>Más sobre los kits</a></div>
+    </div>
+  </section>
+</main>
+
+<script src="js/vendor/three.min.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/comun.js"></script>
+<script src="js/modelos.js"></script>
+<script src="js/escena.js"></script>
+<script src="js/guia.js"></script>
+</body>
+</html>
