@@ -218,13 +218,14 @@
     <div class="dentro">
       <div class="cabecera-seccion">
         <div><p class="antetitulo rv">3D model</p><h2 class="titulo-l ancha rv" style="--i:1">What a rocket looks like inside</h2></div>
-        <p class="lead rv" style="--i:2">Drag it to rotate it, hover over each part to see its name and change the motor type. It is an illustration to explain the parts of a competition rocket, not our design: the real one will come out of the simulations.</p>
+        <p class="lead rv" style="--i:2">Drag it to rotate it, explode it into parts and change the motor type. It is an illustration to explain the parts of a competition rocket, not our design: the real one will come out of the simulations.</p>
       </div>
       <div class="visor-modelo rv escala" data-modelo="cohete" data-opciones='{"motor":"solido","horizontal":true}' data-visor='{"distancia":6,"rotX":0.25,"rotY":-0.35,"camY":0.3,"auto":false}'>
         <canvas aria-label="3D model of a competition rocket"></canvas>
         <div class="etiquetas" aria-hidden="true"></div>
         <span class="marca-agua">Illustration · not the final design</span>
         <div class="controles">
+          <label>Explode into parts <input type="range" min="0" max="1" step="0.01" value="0" data-despiece></label>
           <span><span class="selector-titulo">Motor</span>
             <span class="selector" data-campo="motor">
               <button type="button" data-valor="solido" aria-pressed="true" data-nota="Solid: the propellant comes in grains inside a casing.">Solid</button>

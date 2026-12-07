@@ -1473,7 +1473,7 @@
       canvas.addEventListener("pointermove", (e) => { if (!arrastrando) return; vY = (e.clientX - px) * .008; rotY += vY; rotX = Math.max(-.6, Math.min(.9, rotX + (e.clientY - py) * .005)); px = e.clientX; py = e.clientY; });
       canvas.addEventListener("pointerup", () => { arrastrando = false; });
     }
-    /* Al pasar el ratón: el modelo se gira hacia el cursor (abrirAlPasar lo abriría un poco; ya no se usa) y
+    /* Al pasar el ratón: el modelo se gira hacia el cursor, se abre un poco y
        la pieza que tocas se ilumina y dice su nombre */
     let sobre = false, mxN = 0, myN = 0, tilt = 0, tiltX = 0, resaltada = null;
     const rc = new T.Raycaster(), pm = new T.Vector2();
@@ -1509,7 +1509,7 @@
       const dt = Math.min(.05, reloj.getDelta()), t = reloj.elapsedTime;
       if (auto && !reducir) rotY += dt * (op.velocidad || .35) * (sobre ? .25 : 1);
       if (!arrastrando) { rotY += vY; vY *= .92; }
-      const objetivoDesp = Math.max(despiece, sobre && !reducir ? (op.abrirAlPasar ?? 0) : 0);
+      const objetivoDesp = Math.max(despiece, sobre && !reducir ? (op.abrirAlPasar ?? .22) : 0);
       desp += (objetivoDesp - desp) * .08;
       tilt += ((sobre ? mxN * .35 : 0) - tilt) * .06; tiltX += ((sobre ? myN * .18 : 0) - tiltX) * .06;
       modelo.partes.forEach((p) => { p.position.copy(p.userData.base).addScaledVector(p.userData.dir, desp); });
